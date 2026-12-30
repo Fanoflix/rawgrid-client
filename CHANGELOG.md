@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0
+
+### UX
+
+- The list of tools in focus mode can be collapsed to a narrow strip of icons, which gives the focused tool the rest of the width. Click the button at the top of the list, press `⌘B` (`Ctrl+B` elsewhere), or run "Toggle focus mode sidebar" from the command palette. Hovering an icon shows the tool's name and live value. Your choice is remembered, including in tabs opened for a single file.
+
+### Fixes
+
+- The live panel shows full chat names. A name has its own line now, instead of sharing it with the session ID and "Answers on its own", which cut it to a few letters. Folder paths are shown in full too, with your home folder as `~`, so `~/repos/shop-api` and `~/repos/shop-web` no longer look the same.
+
 ## 1.7.0
 
 ### MD Builder: diff view

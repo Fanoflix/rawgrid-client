@@ -10,6 +10,7 @@ import {
   relativeImagePath,
   resolveImageSource,
   sessionHostLabel,
+  shortenHomeFolder,
   sessionLabel,
   timeSince,
 } from "@/tools/md-builder/lib/utils";
@@ -103,6 +104,20 @@ describe("agent sessions in the live panel", () => {
     expect(timeSince("2026-10-22T09:57:00Z", now)).toBe("3m ago");
     expect(timeSince("2026-10-22T07:30:00Z", now)).toBe("2h ago");
     expect(timeSince("2026-10-20T10:00:00Z", now)).toBe("2d ago");
+  });
+});
+
+describe("shortenHomeFolder", () => {
+  it("replaces the home folder and keeps the rest of the path", () => {
+    expect(shortenHomeFolder("/Users/ada/repos/shop-api")).toBe("~/repos/shop-api");
+    expect(shortenHomeFolder("/home/ada/shop")).toBe("~/shop");
+    expect(shortenHomeFolder("C:\\Users\\ada\\shop")).toBe("~\\shop");
+    expect(shortenHomeFolder("/Users/ada")).toBe("~");
+  });
+
+  it("leaves other folders alone", () => {
+    expect(shortenHomeFolder("/srv/Users/ada")).toBe("/srv/Users/ada");
+    expect(shortenHomeFolder("/Users")).toBe("/Users");
   });
 });
 

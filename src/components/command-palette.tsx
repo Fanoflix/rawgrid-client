@@ -78,6 +78,7 @@ const COMMAND_ACTIONS: CommandAction[] = [
   { id: "font-scale-reset", command: FONT_SCALE_COMMANDS.reset },
   { id: "layout-reset", command: "layout:reset" },
   { id: "layout-edit", command: "layout:edit" },
+  { id: "layout-sidebar", command: "layout:sidebar" },
 ];
 
 const EXIT_FOCUS_ACTION: CommandAction = { id: "layout-unfocus", command: "layout:unfocus" };

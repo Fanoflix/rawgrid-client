@@ -47,6 +47,7 @@ import {
 } from "@/lib/layout-config";
 import { FONT_SCALE_COMMANDS } from "@/lib/font-scale";
 import { useEditModeEscape } from "@/lib/use-edit-mode-escape";
+import { useFocusList } from "@/lib/use-focus-list";
 import { useFontScale } from "@/lib/use-font-scale";
 import { useLayout } from "@/lib/use-layout";
 import { useThemeToggle } from "@/lib/use-theme-toggle";
@@ -85,6 +86,8 @@ export function App() {
   const { increaseFontScale, decreaseFontScale, resetFontScale } =
     useFontScale();
   const [activeToolId, setActiveToolId] = useState<ToolId | null>(null);
+  const { isCollapsed: isFocusListCollapsed, toggleCollapsed: toggleFocusList } =
+    useFocusList();
   const gridRef = useRef<HTMLDivElement>(null);
   const hoveredToolRef = useRef<ToolId | null>(null);
   const [focusTop, setFocusTop] = useState(0);
@@ -104,6 +107,7 @@ export function App() {
         if (toolId && isToolId(toolId)) focusTool(toolId);
       }),
       subscribe("layout:unfocus", () => exitFocus()),
+      subscribe("layout:sidebar", toggleFocusList),
     ];
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
   });
@@ -159,6 +163,18 @@ export function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusedToolId, exitFocus]);
+
+  useEffect(() => {
+    if (focusedToolId === null) return;
+    function handleSidebarHotkey(event: KeyboardEvent) {
+      if (!hasModKey(event) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "b") return;
+      event.preventDefault();
+      toggleFocusList();
+    }
+    window.addEventListener("keydown", handleSidebarHotkey);
+    return () => window.removeEventListener("keydown", handleSidebarHotkey);
+  }, [focusedToolId, toggleFocusList]);
 
   useEffect(() => {
     if (focusedToolId !== null && isToolVisible(focusedToolId)) {
@@ -305,6 +321,7 @@ export function App() {
         <div
           key={layoutVersion}
           ref={gridRef}
+          data-focus-list={isFocusListCollapsed ? "collapsed" : "expanded"}
           className={cn(
             "grid-area min-h-0 flex-1 p-(--grid-gap)",
             focusedToolId !== null && "invisible"
@@ -318,7 +335,9 @@ export function App() {
               toolIds={toolsBySlot.filter((_, slot) => !hiddenSlots.includes(slot))}
               hiddenToolIds={toolsBySlot.filter((_, slot) => hiddenSlots.includes(slot))}
               focusedToolId={focusedToolId}
+              isCollapsed={isFocusListCollapsed}
               onSelect={focusTool}
+              onToggleCollapsed={toggleFocusList}
             />
           )}
         </div>

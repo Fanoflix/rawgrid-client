@@ -878,6 +878,10 @@
   }
 }
 
+[data-focus-list="collapsed"] {
+  --focus-list-width: 40px;
+}
+
 .app-shell {
   --surface-desk: oklch(from var(--background) calc(l - 0.09) c h);
   --surface-frame: oklch(from var(--background) calc(l - 0.02) c h);

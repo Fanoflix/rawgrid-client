@@ -7,6 +7,10 @@ export const SHELL_COPY = {
   focusTool: "Focus",
   focusToolNamed: (toolName: string) => `Focus ${toolName}`,
   focusList: "Tools",
+  collapseFocusList: "Collapse sidebar",
+  expandFocusList: "Expand sidebar",
+  focusListHint: (toolName: string, detail: string | null) =>
+    detail ? `${toolName} · ${detail}` : toolName,
   hidden: "Hidden",
   editSpaces: "Edit spaces",
   finishEditing: "Done",
