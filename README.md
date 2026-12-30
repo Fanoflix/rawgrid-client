@@ -46,6 +46,8 @@ A browser-based developer toolbox with multiple utilities arranged in a resizabl
 - **Resolve and reopen**: only you resolve threads (✓ on each card). Resolved threads move to the "Resolved" tab, and "Reopen" puts one back while its text is still in the document. Agents can apply agreed changes but never resolve.
 - **New notes**: after a refresh, or a round of agent replies in live mode, the notes that are new stay highlighted until the next one. The "3 new" button in the comments header jumps between them.
 - **MD Builder themes**: pick one of ten document looks, such as GitHub, LaTeX or Retro, from the `Theme` dropdown. The same menu sets the page width and lets the document be light or dark on its own. You can also type `theme` in the command palette.
+- **See what your agent changed**: a change from your agent, or from reloading the file, flashes green in MD Builder for five seconds. The diff button (`±`) shows everything from the agent's last turn, with removed text struck through.
+- **Fold JSON**: click the arrow beside a `{` or `[` in JSON Prettify, or use the fold all button to see only the top-level keys.
 - **Save hotkey**: `⌘S` (`Ctrl+S` elsewhere) saves MD Builder while your cursor is over it or it is the focused tool.
 
 ## Getting Started

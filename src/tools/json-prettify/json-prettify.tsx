@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { useRef } from "react";
-import { X } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, X } from "lucide-react";
 
 import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
+import { Hint } from "@/components/hint";
 import { Button } from "@/components/ui/button";
 import {
   ResizableHandle,
@@ -18,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { JsonEditor, type JsonEditorHandle } from "@/components/json-editor";
+import { JSON_EDITOR_COPY } from "@/copy/json-editor";
 import { JSON_PRETTIFY_COPY } from "@/copy/json-prettify";
 import { cn } from "@/lib/utils";
 import type { IndentId } from "@/tools/json-prettify/lib/constants";
@@ -181,6 +183,28 @@ function JsonPane({
   return (
     <div className={cn("flex h-full w-full flex-col", className)}>
       <PanelHeader label={label} info={info}>
+        <Hint label={JSON_EDITOR_COPY.foldAll}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => editorRef.current?.foldAll()}
+            aria-label={JSON_EDITOR_COPY.foldAllIn(label)}
+          >
+            <ChevronsDownUp className="size-3" />
+          </Button>
+        </Hint>
+        <Hint label={JSON_EDITOR_COPY.unfoldAll}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={() => editorRef.current?.unfoldAll()}
+            aria-label={JSON_EDITOR_COPY.unfoldAllIn(label)}
+          >
+            <ChevronsUpDown className="size-3" />
+          </Button>
+        </Hint>
         <Button
           type="button"
           variant="ghost"
@@ -205,6 +229,7 @@ function JsonPane({
           fontSize={fontSize}
           placeholder={placeholder}
           ariaLabel={label}
+          isFoldable
         />
         <div className="absolute right-1 top-1 flex gap-0 opacity-0 transition-opacity group-hover:opacity-100">
           <CopyButton value={value} ariaLabel={copyLabel} />

@@ -210,6 +210,33 @@ function shiftComments(comments: ReviewComment[], change: SourceChange) {
   }));
 }
 
+const BLANK_LINE_PATTERN = /\n[ \t]*\n/;
+
+export function firstBlockRange(text: string) {
+  const start = text.length - text.trimStart().length;
+  const rest = text.slice(start);
+  const blankLine = BLANK_LINE_PATTERN.exec(rest);
+  const block = blankLine ? rest.slice(0, blankLine.index) : rest;
+  return { start, end: start + block.trimEnd().length };
+}
+
+function anchorThreadToFirstBlock(
+  doc: ReviewDocument,
+  threadId: number,
+  from: number,
+  replacement: string
+): ReviewDocument {
+  const block = firstBlockRange(replacement);
+  return {
+    ...doc,
+    comments: doc.comments.map((comment) =>
+      comment.id === threadId
+        ? { ...comment, start: from + block.start, end: from + block.end }
+        : comment
+    ),
+  };
+}
+
 function applyChange(doc: ReviewDocument, change: SourceChange, insert: string): ReviewDocument {
   return {
     ...doc,
@@ -294,7 +321,6 @@ export function applyAgentCall(
     if ((log.userActivity[found.thread.id] ?? 0) > call.baseSeq) return reject("new_activity");
     if (!call.replacement.trim()) return reject("empty_text");
     if (containsCriticMarkup(call.replacement)) return reject("contains_markup");
-    if (call.replacement.includes("\n\n")) return reject("crosses_block");
     const change = {
       from: found.thread.start,
       to: found.thread.end,
@@ -302,7 +328,12 @@ export function applyAgentCall(
     };
     return {
       ok: true,
-      published: applyChange(published, change, call.replacement),
+      published: anchorThreadToFirstBlock(
+        applyChange(published, change, call.replacement),
+        found.thread.id,
+        change.from,
+        call.replacement
+      ),
       log: recordEvents(log, [
         {
           actor: "agent",
@@ -580,6 +611,10 @@ function threadSignature(source: string, comment: ReviewComment) {
 
 export function noteKeyFor(source: string, comment: ReviewComment, noteIndex: number) {
   return `${threadSignature(source, comment)}\u0000${noteIndex}`;
+}
+
+export function threadNoteKeys(source: string, comment: ReviewComment) {
+  return new Set(comment.notes.map((_, index) => noteKeyFor(source, comment, index)));
 }
 
 export function addedNoteKeys(before: ReviewDocument, after: ReviewDocument) {

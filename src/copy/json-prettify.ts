@@ -3,6 +3,7 @@ const lineCount = (lines: number) => `${lines} ${lines === 1 ? "line" : "lines"}
 export const JSON_PRETTIFY_COPY = {
   help: [
     "Both panes are editable — type in either one and the other rebuilds shortly after you stop. Pick an indent, toggle Minify to strip whitespace, or sort keys A–Z. Parse errors point at the line and column.",
+    "Click the arrow beside a { or [ to fold it. Fold all closes every level, so opening one shows its keys and keeps the rest folded. Folds stay put when the pane is rebuilt.",
   ],
   indentPlaceholder: "Indent",
   indents: { "2": "2 spaces", "4": "4 spaces", tab: "Tab" },

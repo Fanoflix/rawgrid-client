@@ -12,6 +12,7 @@ import {
   indentUnit,
   syntaxHighlighting,
   syntaxTree,
+  unfoldAll,
 } from "@codemirror/language";
 import {
   Compartment,
@@ -37,6 +38,12 @@ import {
 import { Hint } from "@/components/hint";
 import { Button } from "@/components/ui/button";
 import { JSON_EDITOR_COPY } from "@/copy/json-editor";
+import {
+  foldedJsonPaths,
+  foldEveryLevel,
+  jsonFolding,
+  refoldJsonPaths,
+} from "@/lib/json-folding";
 import { findJsonPropertyOnLine } from "@/lib/json-property";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +51,8 @@ export interface JsonEditorHandle {
   /** Empties the editor as an edit, so ctrl+z brings the text back. */
   clear: () => void;
   replaceRange: (from: number, to: number, text: string) => void;
+  foldAll: () => void;
+  unfoldAll: () => void;
 }
 
 interface JsonEditorProps {
@@ -54,6 +63,7 @@ interface JsonEditorProps {
   ariaLabel?: string;
   className?: string;
   extensions?: Extension[];
+  isFoldable?: boolean;
   ref?: Ref<JsonEditorHandle>;
 }
 
@@ -153,6 +163,7 @@ export function JsonEditor({
   ariaLabel,
   className,
   extensions = [],
+  isFoldable = false,
   ref,
 }: JsonEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -178,6 +189,12 @@ export function JsonEditor({
     replaceRange(from, to, text) {
       viewRef.current?.dispatch({ changes: { from, to, insert: text } });
     },
+    foldAll() {
+      if (viewRef.current) foldEveryLevel(viewRef.current);
+    },
+    unfoldAll() {
+      if (viewRef.current) unfoldAll(viewRef.current);
+    },
   }));
 
   // Created once; value and font size are pushed in by the effects below.
@@ -199,6 +216,7 @@ export function JsonEditor({
           EditorView.lineWrapping,
           placeholderExtension(placeholder),
           theme,
+          ...(isFoldable ? [jsonFolding] : []),
           ...extensions,
           fontSizeCompartment.current.of(fontSizeTheme(fontSize)),
           EditorView.contentAttributes.of({
@@ -229,10 +247,12 @@ export function JsonEditor({
     if (!view) return;
     const currentDoc = view.state.doc.toString();
     if (currentDoc === value) return;
+    const keptFolds = isFoldable ? foldedJsonPaths(view.state) : null;
     view.dispatch({
       changes: { from: 0, to: currentDoc.length, insert: value },
     });
-  }, [value]);
+    if (keptFolds) refoldJsonPaths(view, keptFolds);
+  }, [isFoldable, value]);
 
   useEffect(() => {
     viewRef.current?.dispatch({

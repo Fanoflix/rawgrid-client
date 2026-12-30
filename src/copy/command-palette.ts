@@ -74,6 +74,7 @@ export const COMMAND_COPY = {
   "md-builder-open": { group: COMMAND_GROUPS.mdBuilder, label: "Open file" },
   "md-builder-upload": { group: COMMAND_GROUPS.mdBuilder, label: "Upload Markdown" },
   "md-builder-save": { group: COMMAND_GROUPS.mdBuilder, label: "Save comments" },
+  "md-builder-last-diff": { group: COMMAND_GROUPS.mdBuilder, label: "Toggle last diff" },
   "md-builder-refresh": { group: COMMAND_GROUPS.mdBuilder, label: "Reload from disk" },
   "md-builder-paste": { group: COMMAND_GROUPS.mdBuilder, label: "Paste Markdown" },
   "md-builder-copy": { group: COMMAND_GROUPS.mdBuilder, label: "Copy Markdown" },

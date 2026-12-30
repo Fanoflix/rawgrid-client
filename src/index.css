@@ -82,13 +82,8 @@
 .json-bracket-2 { color: var(--json-bracket-2); }
 
 :root {
-  --diff-added: oklch(0.6 0.16 150);
-  --diff-removed: oklch(0.6 0.2 25);
-}
-
-.dark {
-  --diff-added: oklch(0.76 0.15 150);
-  --diff-removed: oklch(0.72 0.16 22);
+  --diff-added: light-dark(oklch(0.6 0.16 150), oklch(0.76 0.15 150));
+  --diff-removed: light-dark(oklch(0.6 0.2 25), oklch(0.72 0.16 22));
 }
 
 .differ-merge .cm-mergeView {
@@ -608,6 +603,149 @@
 
 @media (prefers-reduced-motion: reduce) {
   .md-doc .md-blink {
+    animation: none;
+  }
+}
+
+@property --md-diff-strength {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes md-diff-flash {
+  0%,
+  50% {
+    --md-diff-strength: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    --md-diff-strength: 0;
+  }
+}
+
+@keyframes md-diff-flash-still {
+  0%,
+  99.9% {
+    --md-diff-strength: 1;
+  }
+  100% {
+    --md-diff-strength: 0;
+  }
+}
+
+@keyframes md-diff-ticks-flash {
+  0%,
+  50% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.md-doc {
+  --md-diff-area-color: color-mix(in oklab, var(--diff-added) 10%, transparent);
+  --md-diff-exact-color: color-mix(in oklab, var(--diff-added) 34%, transparent);
+  --md-comment-fill: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+.md-doc .md-diff-del,
+.md-doc .md-diff-cut {
+  display: none;
+}
+
+.md-doc[data-diff-show] :is(.md-diff-area, .md-diff-ins) {
+  --md-diff-strength: 1;
+}
+
+.md-doc[data-diff-flash] :is(.md-diff-area-new, .md-diff-new, .md-diff-cut) {
+  animation: md-diff-flash var(--md-diff-flash-duration, 5s) both;
+}
+
+.md-doc[data-diff-show] .md-diff-area,
+.md-doc[data-diff-flash] .md-diff-area-new {
+  --md-diff-area-fill: color-mix(
+    in oklab,
+    var(--md-diff-area-color) calc(var(--md-diff-strength) * 100%),
+    transparent
+  );
+  background-color: var(--md-diff-area-fill);
+}
+
+.md-doc[data-diff-show] .md-diff-area:not(tr),
+.md-doc[data-diff-flash] .md-diff-area-new:not(tr) {
+  box-shadow: 0 0 0 0.3em var(--md-diff-area-fill);
+}
+
+.md-doc[data-diff-show] .md-diff-ins:not(.md-hl, img),
+.md-doc[data-diff-flash] .md-diff-new:not(.md-hl, img) {
+  background-color: color-mix(
+    in oklab,
+    var(--md-diff-exact-color) calc(var(--md-diff-strength) * 100%),
+    transparent
+  );
+}
+
+.md-doc[data-diff-show] .md-hl.md-diff-ins,
+.md-doc[data-diff-flash] .md-hl.md-diff-new {
+  background-color: color-mix(
+    in oklab,
+    var(--md-diff-exact-color) calc(var(--md-diff-strength) * 100%),
+    var(--md-comment-fill)
+  );
+}
+
+.md-doc[data-diff-show] img.md-diff-ins,
+.md-doc[data-diff-flash] img.md-diff-new {
+  outline: 2px solid
+    color-mix(
+      in oklab,
+      var(--diff-added) calc(var(--md-diff-strength) * 100%),
+      transparent
+    );
+  outline-offset: 2px;
+}
+
+.md-doc[data-diff-flash] .md-diff-cut {
+  display: inline-block;
+  width: 0;
+  height: 1.15em;
+  margin: 0 -1px;
+  vertical-align: text-bottom;
+  border-left: 2px solid
+    color-mix(
+      in oklab,
+      var(--diff-removed) calc(var(--md-diff-strength) * 100%),
+      transparent
+    );
+}
+
+.md-doc[data-diff-show] .md-diff-del {
+  display: inline;
+  color: var(--diff-removed);
+  text-decoration: line-through;
+  background: color-mix(in oklab, var(--diff-removed) 12%, transparent);
+  user-select: none;
+}
+
+.md-doc[data-diff-show] .md-diff-del-block {
+  display: block;
+  white-space: pre-wrap;
+  margin: 0.25em 0;
+}
+
+.md-diff-ticks-flash {
+  animation: md-diff-ticks-flash var(--md-diff-flash-duration, 5s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-doc[data-diff-flash] :is(.md-diff-area-new, .md-diff-new, .md-diff-cut) {
+    animation-name: md-diff-flash-still;
+  }
+
+  .md-diff-ticks-flash {
     animation: none;
   }
 }
