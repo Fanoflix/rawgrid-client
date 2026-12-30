@@ -7,13 +7,7 @@ import {
   AlertDialogFooter,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-
-const EDIT_SPACES_EXIT_TEXT = {
-  message: "you moved, hid or showed spaces while editing. keep the new layout?",
-  keepEditing: "keep editing",
-  discard: "discard changes",
-  keep: "keep changes",
-} as const;
+import { SHELL_COPY } from "@/copy/shell";
 
 interface EditSpacesExitDialogProps {
   isOpen: boolean;
@@ -37,15 +31,15 @@ export function EditSpacesExitDialog({
     >
       <AlertDialogContent>
         <AlertDialogDescription className="text-xs">
-          {EDIT_SPACES_EXIT_TEXT.message}
+          {SHELL_COPY.exitEditing.message}
         </AlertDialogDescription>
         <AlertDialogFooter>
-          <AlertDialogCancel size="xs">{EDIT_SPACES_EXIT_TEXT.keepEditing}</AlertDialogCancel>
+          <AlertDialogCancel size="xs">{SHELL_COPY.exitEditing.keepEditing}</AlertDialogCancel>
           <Button type="button" variant="outline" size="xs" onClick={onDiscard}>
-            {EDIT_SPACES_EXIT_TEXT.discard}
+            {SHELL_COPY.exitEditing.discard}
           </Button>
           <AlertDialogAction size="xs" onClick={onKeep}>
-            {EDIT_SPACES_EXIT_TEXT.keep}
+            {SHELL_COPY.exitEditing.keep}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,3 +1,7 @@
+import { BASE64_COPY } from "@/copy/base64"
+
+const { errors } = BASE64_COPY
+
 export interface Base64Result {
   value: string
   error: string | null
@@ -23,7 +27,7 @@ export function encodeBase64(text: string): Base64Result {
     const bytes = new TextEncoder().encode(text)
     return { value: btoa(bytesToBinaryString(bytes)), error: null }
   } catch {
-    return { value: "", error: "could not encode this text" }
+    return { value: "", error: errors.cannotEncode }
   }
 }
 
@@ -35,7 +39,7 @@ export function decodeBase64(encoded: string): Base64Result {
   }
 
   if (/[^A-Za-z0-9+/=\-_\s]/.test(normalized)) {
-    return { value: "", error: "invalid base64: unexpected characters" }
+    return { value: "", error: errors.unexpectedCharacters }
   }
 
   const stripped = normalized.replace(/\s+/g, "")
@@ -46,7 +50,7 @@ export function decodeBase64(encoded: string): Base64Result {
   try {
     binary = atob(padded)
   } catch {
-    return { value: "", error: "invalid base64: malformed input" }
+    return { value: "", error: errors.malformed }
   }
 
   const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
@@ -57,7 +61,7 @@ export function decodeBase64(encoded: string): Base64Result {
       error: null,
     }
   } catch {
-    return { value: "", error: "decoded bytes are not valid utf-8 text" }
+    return { value: "", error: errors.notUtf8 }
   }
 }
 

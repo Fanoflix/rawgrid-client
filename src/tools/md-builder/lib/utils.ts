@@ -1,8 +1,7 @@
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
+import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import { hasModKey } from "@/lib/utils";
-import {
-  COMMENT_SHORTCUT,
-  MD_BUILDER_TEXT,
-} from "@/tools/md-builder/lib/constants";
+import { COMMENT_SHORTCUT } from "@/tools/md-builder/lib/constants";
 
 function easeOutCubic(progress: number) {
   return 1 - Math.pow(1 - progress, 3);
@@ -62,17 +61,17 @@ export function firstLineOf(source: string, maxLength = BRIEF_START_MAX_LENGTH) 
 export function agentBriefFor(fileName: string, source: string) {
   const start = firstLineOf(source).replace(/`/g, "'");
   const locate = start
-    ? MD_BUILDER_TEXT.agentBriefLocate.replace(MD_BUILDER_TEXT.agentBriefStartPlaceholder, start)
+    ? MD_BUILDER_AGENT_COPY.briefLocate.replace(MD_BUILDER_AGENT_COPY.briefStartPlaceholder, start)
     : "";
-  return MD_BUILDER_TEXT.agentBrief
-    .replace(MD_BUILDER_TEXT.agentBriefFilePlaceholder, fileName)
-    .replace(` ${MD_BUILDER_TEXT.agentBriefLocatePlaceholder}`, locate ? ` ${locate}` : "");
+  return MD_BUILDER_AGENT_COPY.brief
+    .replace(MD_BUILDER_AGENT_COPY.briefFilePlaceholder, fileName)
+    .replace(` ${MD_BUILDER_AGENT_COPY.briefLocatePlaceholder}`, locate ? ` ${locate}` : "");
 }
 
 export function agentGuide(canWake: boolean) {
   return [
-    ...MD_BUILDER_TEXT.liveGuide,
-    canWake ? MD_BUILDER_TEXT.liveGuideEndTurn : MD_BUILDER_TEXT.liveGuideLoop,
+    ...MD_BUILDER_AGENT_COPY.guide,
+    canWake ? MD_BUILDER_AGENT_COPY.guideEndTurn : MD_BUILDER_AGENT_COPY.guideLoop,
   ].join("\n");
 }
 
@@ -107,22 +106,33 @@ export function orderSessions<
 }
 
 export function sessionLabel(session: { name: string | null; agentName: string | null }) {
-  return session.name ?? session.agentName ?? MD_BUILDER_TEXT.liveUnknownAgent;
+  return session.name ?? session.agentName ?? MD_BUILDER_COPY.live.unknownAgent;
+}
+
+export function liveButtonLabel(
+  session: { name: string | null; agentName: string | null } | null,
+  hasAgentStarted: boolean
+) {
+  if (!session) return MD_BUILDER_COPY.live.button;
+  const label = sessionLabel(session);
+  return hasAgentStarted
+    ? MD_BUILDER_COPY.live.buttonConnected(label)
+    : MD_BUILDER_COPY.live.buttonWaiting(label);
 }
 
 export function timeSince(iso: string, now: number) {
   const elapsed = now - Date.parse(iso);
-  if (!Number.isFinite(elapsed) || elapsed < MINUTE_MS) return MD_BUILDER_TEXT.liveJustNow;
+  if (!Number.isFinite(elapsed) || elapsed < MINUTE_MS) return MD_BUILDER_COPY.fragments.justNow;
   const unit = TIME_UNITS.find((candidate) => elapsed >= candidate.ms) ?? TIME_UNITS[2];
-  return `${Math.floor(elapsed / unit.ms)}${unit.suffix} ${MD_BUILDER_TEXT.liveAgo}`;
+  return MD_BUILDER_COPY.fragments.timeAgo(`${Math.floor(elapsed / unit.ms)}${unit.suffix}`);
 }
 
 export function sessionHostLabel(hostKind: string, hostApp: string | null) {
-  if (hostKind === "background") return MD_BUILDER_TEXT.liveHostBackground;
+  if (hostKind === "background") return MD_BUILDER_COPY.live.hostBackground;
   if (hostKind === "terminal") {
     return hostApp
-      ? `${hostApp.toLowerCase()} ${MD_BUILDER_TEXT.liveHostTerminal}`
-      : MD_BUILDER_TEXT.liveHostTerminal;
+      ? MD_BUILDER_COPY.live.hostAppTerminal(hostApp)
+      : MD_BUILDER_COPY.live.hostTerminal;
   }
   return null;
 }

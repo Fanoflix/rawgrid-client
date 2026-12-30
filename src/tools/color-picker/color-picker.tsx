@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { Input } from "@/components/ui/input";
+import { COLOR_PICKER_COPY } from "@/copy/color-picker";
 import { useColorPickerWithCommands as useColorPicker } from "@/tools/color-picker/lib/use-color-picker-commands";
 import type { ColorPickerOutput } from "@/tools/color-picker/lib/use-color-picker";
 import {
@@ -37,7 +38,7 @@ export function ColorPickerTool() {
         value={color}
         onChange={handleColorChange}
         className="h-16 w-full shrink-0 cursor-pointer border-b-border p-0"
-        aria-label="color picker"
+        aria-label={COLOR_PICKER_COPY.picker}
       />
       <div className="flex flex-1 flex-col gap-0">
         {COLOR_FIELDS.map((field) => (
@@ -68,6 +69,7 @@ interface ColorFieldProps {
 // It snaps back to the canonical format on blur.
 function ColorField({ format, value, parse, onValidColor }: ColorFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const label = COLOR_PICKER_COPY.formats[format];
   const isInvalid = draft !== null && parse(draft) === null;
 
   useEffect(() => {
@@ -91,13 +93,13 @@ function ColorField({ format, value, parse, onValidColor }: ColorFieldProps) {
           setDraft(null);
         }}
         spellCheck={false}
-        aria-label={format}
+        aria-label={label}
         aria-invalid={isInvalid || undefined}
         className="font-mono border-b-secondary"
       />
       <CopyButton
         value={value}
-        ariaLabel={`copy ${format}`}
+        ariaLabel={COLOR_PICKER_COPY.copyFormat(label)}
         className="absolute right-1 top-1 opacity-0 transition-opacity group-hover:opacity-100"
       />
     </div>

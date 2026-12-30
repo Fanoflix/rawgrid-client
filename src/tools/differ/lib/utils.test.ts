@@ -63,7 +63,7 @@ describe("formatJsonSide", () => {
   it("keeps the text and reports invalid json", () => {
     const result = formatJsonSide("{oops");
     expect(result.text).toBe("{oops");
-    expect(result.error).toMatch(/^not json:/);
+    expect(result.error).toMatch(/^Not JSON:/);
   });
 
   it("leaves blank text alone", () => {

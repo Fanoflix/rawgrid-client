@@ -1,8 +1,8 @@
 {
   "id": "/rawgrid-client/",
-  "name": "rawgrid",
-  "short_name": "rawgrid",
-  "description": "developer tools that never leave your browser",
+  "name": "Rawgrid",
+  "short_name": "Rawgrid",
+  "description": "Developer tools that never leave your browser",
   "start_url": "./?/tools",
   "scope": "./",
   "display": "standalone",

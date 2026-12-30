@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useDndContext, useDraggable } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 
+import { SHELL_COPY } from "@/copy/shell";
 import { cn } from "@/lib/utils";
 import { dispatch } from "@/lib/command-bus";
 import { HOVER_COMMAND } from "@/lib/tool-hover";
@@ -59,7 +60,7 @@ export function DraggableTool({
           {!active && (
             <span className="flex items-center gap-1 rounded-md bg-background px-2 py-1 text-foreground text-xs opacity-0 shadow-md transition-opacity select-none group-hover/drag:opacity-100">
               <GripVertical className="size-4" />
-              Drag to move
+              {SHELL_COPY.dragToMove}
             </span>
           )}
         </div>

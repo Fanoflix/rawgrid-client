@@ -1,6 +1,7 @@
 import { Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { COMMON_COPY } from "@/copy/common";
 import { cn } from "@/lib/utils";
 
 interface FontSizeButtonsProps {
@@ -22,7 +23,7 @@ export function FontSizeButtons({
         size="icon-xs"
         className={cn(isJoinedToPreviousButton && "border-l-0")}
         onClick={onIncrease}
-        aria-label="increase font"
+        aria-label={COMMON_COPY.increaseFont}
       >
         <Plus className="size-3" />
       </Button>
@@ -32,7 +33,7 @@ export function FontSizeButtons({
         size="icon-xs"
         className="border-l-0"
         onClick={onDecrease}
-        aria-label="decrease font"
+        aria-label={COMMON_COPY.decreaseFont}
       >
         <Minus className="size-3" />
       </Button>

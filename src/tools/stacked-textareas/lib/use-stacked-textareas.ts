@@ -1,5 +1,6 @@
 import { useCallback, useMemo, type ChangeEvent } from "react";
 
+import { STACKED_TEXTAREAS_COPY } from "@/copy/stacked-textareas";
 import { useToolState } from "@/lib/use-tool-state";
 import { DEFAULT_TEXTAREA_COUNT } from "@/tools/stacked-textareas/lib/constants";
 
@@ -56,7 +57,7 @@ export function useStackedTextareas() {
         const target = entries[index] ?? "";
         let confirmed = false;
         if (target.trim()) {
-          confirmed = window.confirm("textarea contains text");
+          confirmed = window.confirm(STACKED_TEXTAREAS_COPY.removePrompt);
         }
         if (confirmed || !target.trim()) {
           setEntries((previous) => {

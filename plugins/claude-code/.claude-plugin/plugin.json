@@ -1,7 +1,7 @@
 {
   "name": "rawgrid",
-  "version": "0.1.0",
-  "description": "Connects your chats to rawgrid's md builder and wakes a chat when you comment on its document.",
+  "version": "0.1.1",
+  "description": "Connects your chats to Rawgrid's MD Builder and wakes a chat when you comment on its document.",
   "author": { "name": "Fanoflix", "url": "https://github.com/Fanoflix" },
   "homepage": "https://fanoflix.github.io/rawgrid-client/",
   "repository": "https://github.com/Fanoflix/rawgrid-client",

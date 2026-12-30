@@ -8,9 +8,9 @@ const COMMANDS = [
   { id: "jwt-decode", label: "decode token", group: "jwt" },
   { id: "json-prettify-set", label: "prettify json", group: "json prettify" },
   { id: "json-load", label: "load json", group: "json search" },
-  { id: "md-open", label: "open file", group: "md builder" },
-  { id: "md-paste", label: "paste markdown", group: "md builder" },
-  { id: "md-save", label: "save comments", group: "md builder" },
+  { id: "md-open", label: "Open file", group: "MD Builder" },
+  { id: "md-paste", label: "Paste Markdown", group: "MD Builder" },
+  { id: "md-save", label: "Save comments", group: "MD Builder" },
   { id: "theme-dark", label: "dark mode", group: "theme" },
 ];
 

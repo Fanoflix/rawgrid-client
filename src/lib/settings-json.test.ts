@@ -79,9 +79,9 @@ describe("parseSettingsJson", () => {
   });
 
   it("reports broken json and non-object roots", () => {
-    expect(parseSettingsJson("{").errors?.[0].path).toBe("json");
+    expect(parseSettingsJson("{").errors?.[0].path).toBe("JSON");
     expect(parseSettingsJson("[]").errors).toEqual([
-      { path: "json", message: "expected an object" },
+      { path: "JSON", message: "Expected an object" },
     ]);
   });
 });

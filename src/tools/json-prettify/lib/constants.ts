@@ -1,3 +1,5 @@
+import { JSON_PRETTIFY_COPY } from "@/copy/json-prettify";
+
 export interface JsonPrettifyConfig {
   defaultFontSize: number;
   minFontSize: number;
@@ -18,9 +20,9 @@ export interface IndentOption {
 }
 
 export const INDENT_OPTIONS: IndentOption[] = [
-  { id: "2", label: "2 spaces" },
-  { id: "4", label: "4 spaces" },
-  { id: "tab", label: "tab" },
+  { id: "2", label: JSON_PRETTIFY_COPY.indents["2"] },
+  { id: "4", label: JSON_PRETTIFY_COPY.indents["4"] },
+  { id: "tab", label: JSON_PRETTIFY_COPY.indents.tab },
 ];
 
 export const DEFAULT_INDENT: IndentId = "2";
@@ -29,4 +31,4 @@ export const DEFAULT_INDENT: IndentId = "2";
 export const SYNC_DEBOUNCE_MS = 200;
 
 export const DEFAULT_JSON_INPUT =
-  '{"name":"rawgrid","tools":["base64","json prettify"],"nested":{"ok":true,"count":2}}';
+  '{"name":"Rawgrid","tools":["Base64","JSON Prettify"],"nested":{"ok":true,"count":2}}';

@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { COMMON_COPY } from "@/copy/common";
+import { VIDEO_PLAYER_COPY } from "@/copy/video-player";
 import { ACCEPTED_VIDEO_EXTENSIONS } from "@/tools/video-player/lib/constants";
 import { useVideoPlayer } from "@/tools/video-player/lib/use-video-player";
 
@@ -25,7 +27,7 @@ export function VideoPlayerTool() {
         className="flex h-8 items-center justify-between gap-1 border-b border-border px-2"
       >
         <span className="truncate text-10 font-mono text-muted-foreground">
-          {filename || "no file loaded"}
+          {filename || VIDEO_PLAYER_COPY.noFile}
         </span>
         <div className="flex gap-0">
           <Button
@@ -34,7 +36,7 @@ export function VideoPlayerTool() {
             size="xs"
             onClick={handleBrowseClick}
           >
-            browse
+            {VIDEO_PLAYER_COPY.browse}
           </Button>
           {videoUrl && (
             <Button
@@ -44,7 +46,7 @@ export function VideoPlayerTool() {
               onClick={handleClear}
               className="border-l-0"
             >
-              clear
+              {COMMON_COPY.clear}
             </Button>
           )}
         </div>
@@ -56,7 +58,7 @@ export function VideoPlayerTool() {
         accept={ACCEPTED_VIDEO_EXTENSIONS}
         onChange={handleFileChange}
         className="hidden"
-        aria-label="select video file"
+        aria-label={VIDEO_PLAYER_COPY.selectFile}
       />
 
       <div
@@ -68,7 +70,7 @@ export function VideoPlayerTool() {
       >
         {videoUrl ? (
           <video src={videoUrl} controls className="max-h-full max-w-full">
-            Your browser does not support the video tag.
+            {VIDEO_PLAYER_COPY.unsupportedBrowser}
           </video>
         ) : (
           <div
@@ -78,10 +80,10 @@ export function VideoPlayerTool() {
             ].join(" ")}
           >
             <span className="text-xs text-muted-foreground">
-              drop a video file here
+              {VIDEO_PLAYER_COPY.dropHint}
             </span>
             <span className="text-10 text-muted-foreground">
-              mp4, webm, ogg, mov, mkv, avi
+              {VIDEO_PLAYER_COPY.supportedFormats}
             </span>
             {error && (
               <span className="text-10 text-destructive">{error}</span>

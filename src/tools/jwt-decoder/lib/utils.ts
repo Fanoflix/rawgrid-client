@@ -1,3 +1,7 @@
+import { JWT_DECODER_COPY } from "@/copy/jwt-decoder"
+
+const { errors } = JWT_DECODER_COPY
+
 export interface JwtDecodedPayload {
   header: Record<string, unknown> | null
   payload: Record<string, unknown> | null
@@ -37,7 +41,7 @@ export function decodeJwt(token: string): JwtDecodeOutput {
 
   const parts = token.split(".")
   if (parts.length < 2) {
-    return { prettyJson: "", error: "invalid token" }
+    return { prettyJson: "", error: errors.invalidToken }
   }
 
   try {
@@ -54,7 +58,7 @@ export function decodeJwt(token: string): JwtDecodeOutput {
       error: null,
     }
   } catch {
-    return { prettyJson: "", error: "invalid token" }
+    return { prettyJson: "", error: errors.invalidToken }
   }
 }
 
@@ -79,14 +83,14 @@ export function encodeJwt(json: string): { token: string | null; error: string |
   try {
     parsed = JSON.parse(json)
   } catch {
-    return { token: null, error: "invalid json" }
+    return { token: null, error: errors.invalidJson }
   }
 
-  if (!isPlainObject(parsed)) return { token: null, error: "expected an object" }
+  if (!isPlainObject(parsed)) return { token: null, error: errors.expectedObject }
   const { header, payload, signature = "" } = parsed
-  if (!isPlainObject(header)) return { token: null, error: "header must be an object" }
-  if (!isPlainObject(payload)) return { token: null, error: "payload must be an object" }
-  if (typeof signature !== "string") return { token: null, error: "signature must be a string" }
+  if (!isPlainObject(header)) return { token: null, error: errors.headerNotObject }
+  if (!isPlainObject(payload)) return { token: null, error: errors.payloadNotObject }
+  if (typeof signature !== "string") return { token: null, error: errors.signatureNotString }
 
   const encodedHeader = encodeBase64Url(JSON.stringify(header))
   const encodedPayload = encodeBase64Url(JSON.stringify(payload))

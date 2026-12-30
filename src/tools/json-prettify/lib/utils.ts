@@ -1,3 +1,4 @@
+import { JSON_PRETTIFY_COPY } from "@/copy/json-prettify"
 import type { IndentId } from "@/tools/json-prettify/lib/constants"
 
 export interface JsonFormatResult {
@@ -41,7 +42,7 @@ function sortValue(value: unknown): unknown {
  * unless the engine already spelled one out.
  */
 function describeParseError(error: unknown, raw: string) {
-  const message = error instanceof Error ? error.message : "invalid json"
+  const message = error instanceof Error ? error.message : JSON_PRETTIFY_COPY.invalidJson
   if (LINE_COLUMN_REGEX.test(message)) return message
 
   const match = message.match(POSITION_REGEX)
@@ -52,7 +53,7 @@ function describeParseError(error: unknown, raw: string) {
   const line = before.split("\n").length
   const column = position - before.lastIndexOf("\n")
 
-  return `${message} (line ${line}, column ${column})`
+  return JSON_PRETTIFY_COPY.errorPosition(message, line, column)
 }
 
 function transform(
@@ -95,7 +96,8 @@ export function getJsonStats(value: string): JsonStats {
 }
 
 export function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} b`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} kb`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} mb`
+  const { byteUnits } = JSON_PRETTIFY_COPY
+  if (bytes < 1024) return `${bytes} ${byteUnits.bytes}`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${byteUnits.kilobytes}`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${byteUnits.megabytes}`
 }

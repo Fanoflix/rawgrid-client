@@ -7,6 +7,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { JsonEditor } from "@/components/json-editor";
+import { JSON_SEARCH_COPY } from "@/copy/json-search";
 import { highlightJson } from "@/lib/json-highlight";
 import { useJsonSearchWithCommands as useJsonSearch } from "@/tools/json-search/lib/use-json-search-commands";
 import { cn } from "@/lib/utils";
@@ -34,9 +35,7 @@ export function JsonSearchTool() {
         className="group items-center px-1 flex w-full gap-1 border-b border-border h-8"
       >
         <ToolInfo
-          name="json search"
-          description="find field matches with optional line context."
-          triggerText="help"
+          toolId="json-search"
           detailed={
             <div className="flex flex-col gap-1">
               <div
@@ -46,11 +45,11 @@ export function JsonSearchTool() {
                     "Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
                 }}
               >
-                syntax: {"<fieldA, fieldB, fieldC...> [n1,n2]"}
+                {JSON_SEARCH_COPY.helpSyntax}
               </div>
               <div className="text-muted-foreground flex flex-col gap-0.5">
-                <span>n1 is the number of lines before each matched field</span>
-                <span>n2 is the number of lines after each matched field</span>
+                <span>{JSON_SEARCH_COPY.helpLinesBefore}</span>
+                <span>{JSON_SEARCH_COPY.helpLinesAfter}</span>
               </div>
             </div>
           }
@@ -58,7 +57,7 @@ export function JsonSearchTool() {
         <Input
           value={state.query}
           onChange={handleQueryChange}
-          placeholder="fields, fields [linesBefore,linesAfter]"
+          placeholder={JSON_SEARCH_COPY.queryPlaceholder}
           className={cn(
             "min-w-0 flex-1 rounded-none font-mono text-xs",
             state.query === JSON_SEARCH_DEFAULTS.query && "text-foreground/85"
@@ -95,7 +94,7 @@ export function JsonSearchTool() {
         </ResizablePanelGroup>
         {isParsing ? (
           <div className="absolute inset-0 flex items-center justify-center bg-background/60 text-xs text-muted-foreground">
-            parsing json…
+            {JSON_SEARCH_COPY.parsing}
           </div>
         ) : null}
       </div>
@@ -115,8 +114,8 @@ function JsonSearchInput({ value, onChange, fontSize }: JsonSearchInputProps) {
       value={value}
       onChange={onChange}
       fontSize={fontSize}
-      placeholder="paste json"
-      ariaLabel="json to search"
+      placeholder={JSON_SEARCH_COPY.jsonPlaceholder}
+      ariaLabel={JSON_SEARCH_COPY.jsonLabel}
     />
   );
 }
@@ -159,7 +158,7 @@ function JsonSearchResults({
         </div>
       ) : (
         <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-          {hasFields ? "no matches" : "add fields to search"}
+          {hasFields ? JSON_SEARCH_COPY.noMatches : JSON_SEARCH_COPY.noFields}
         </div>
       )}
     </div>

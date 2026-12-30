@@ -86,13 +86,13 @@ describe("agent sessions in the live panel", () => {
   it("shows the chat's own name when it has one", () => {
     expect(sessionLabel({ name: "review plan", agentName: "claude-code" })).toBe("review plan");
     expect(sessionLabel({ name: null, agentName: "claude-code" })).toBe("claude-code");
-    expect(sessionLabel({ name: null, agentName: null })).toBe("agent");
+    expect(sessionLabel({ name: null, agentName: null })).toBe("Agent");
   });
 
   it("describes where the agent runs", () => {
-    expect(sessionHostLabel("terminal", "VSCodium")).toBe("vscodium terminal");
-    expect(sessionHostLabel("terminal", null)).toBe("terminal");
-    expect(sessionHostLabel("background", null)).toBe("background, no terminal");
+    expect(sessionHostLabel("terminal", "VSCodium")).toBe("VSCodium terminal");
+    expect(sessionHostLabel("terminal", null)).toBe("Terminal");
+    expect(sessionHostLabel("background", null)).toBe("Background, no terminal");
     expect(sessionHostLabel("unknown", null)).toBeNull();
   });
 

@@ -3,6 +3,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { EyeOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { SHELL_COPY } from "@/copy/shell";
 import { cn } from "@/lib/utils";
 
 interface GridSlotProps {
@@ -47,7 +48,7 @@ export function GridSlot({
       {isEditMode && isOver && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-md border-2 border-primary bg-primary/10">
           <span className="rounded-md bg-background px-2 py-1 text-foreground text-xs shadow-md select-none">
-            Drop and switch spaces
+            {SHELL_COPY.dropToSwitch}
           </span>
         </div>
       )}
@@ -62,7 +63,7 @@ export function GridSlot({
             className="shadow-md"
           >
             <EyeOff />
-            hide space
+            {SHELL_COPY.hideSpace}
           </Button>
         </div>
       )}

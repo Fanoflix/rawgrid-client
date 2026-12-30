@@ -10,5 +10,5 @@ export const BASE64_CONFIG: Base64Config = {
   maxFontSize: 18,
 };
 
-export const DEFAULT_DECODED_VALUE = "hello from rawgrid";
-export const DEFAULT_ENCODED_VALUE = "aGVsbG8gZnJvbSByYXdncmlk";
+export const DEFAULT_DECODED_VALUE = "Hello from Rawgrid";
+export const DEFAULT_ENCODED_VALUE = "SGVsbG8gZnJvbSBSYXdncmlk";

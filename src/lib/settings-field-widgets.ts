@@ -9,17 +9,13 @@ import {
   WidgetType,
 } from "@codemirror/view";
 
+import { SETTINGS_COPY } from "@/copy/settings";
 import { findSettingsFields, type SettingsFieldRange } from "@/lib/settings-json";
 
 export interface SettingsFieldOpenRequest {
   range: SettingsFieldRange;
   anchorRect: DOMRect;
 }
-
-const FIELD_WIDGET_TEXT = {
-  pickColor: "pick a color for",
-  pickFont: "pick a font for",
-} as const;
 
 class SettingsFieldWidget extends WidgetType {
   readonly range: SettingsFieldRange;
@@ -46,7 +42,9 @@ class SettingsFieldWidget extends WidgetType {
     button.className = isColor ? "cm-settings-swatch" : "cm-settings-font";
     button.setAttribute(
       "aria-label",
-      `${isColor ? FIELD_WIDGET_TEXT.pickColor : FIELD_WIDGET_TEXT.pickFont} ${this.range.path}`
+      isColor
+        ? SETTINGS_COPY.pickColorFor(this.range.path)
+        : SETTINGS_COPY.pickFontFor(this.range.path)
     );
     if (isColor) {
       button.style.backgroundColor = this.range.value;

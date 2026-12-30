@@ -4,6 +4,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const BASE_PATH = "/rawgrid-client/";
+const DEV_HOST = "rawgrid.localhost";
+const DEV_PORT = 3500;
 
 function redirectBasePathWithoutTrailingSlash(): Plugin {
   const basePathWithoutSlash = BASE_PATH.replace(/\/$/, "");
@@ -24,6 +26,7 @@ function redirectBasePathWithoutTrailingSlash(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   base: BASE_PATH,
+  server: { host: DEV_HOST, port: DEV_PORT },
   plugins: [react(), tailwindcss(), redirectBasePathWithoutTrailingSlash()],
   resolve: {
     alias: {

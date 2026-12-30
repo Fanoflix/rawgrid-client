@@ -5,6 +5,7 @@ import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { STACKED_TEXTAREAS_COPY } from "@/copy/stacked-textareas";
 import { useFont } from "@/lib/use-font";
 import { useStackedTextareasWithCommands as useStackedTextareas } from "@/tools/stacked-textareas/lib/use-stacked-textareas-commands";
 
@@ -32,7 +33,7 @@ export function StackedTextareasTool() {
     [now]
   );
   const timeZone = useMemo(
-    () => new Intl.DateTimeFormat().resolvedOptions().timeZone ?? "local",
+    () => new Intl.DateTimeFormat().resolvedOptions().timeZone ?? STACKED_TEXTAREAS_COPY.localTimeZone,
     []
   );
   const headerInfo = useMemo(
@@ -40,7 +41,9 @@ export function StackedTextareasTool() {
       [
         formattedNow,
         timeZone,
-        `${entries.map((entry) => entry.trim()).filter(Boolean).length} notes`,
+        STACKED_TEXTAREAS_COPY.noteCount(
+          entries.map((entry) => entry.trim()).filter(Boolean).length
+        ),
       ].join(" | "),
     [entries, formattedNow, timeZone]
   );
@@ -60,10 +63,9 @@ export function StackedTextareasTool() {
           variant="outline"
           size="xs"
           onClick={handleAddEntry}
-          aria-label="add textarea"
-          className="min-w-0 shrink"
+          aria-label={STACKED_TEXTAREAS_COPY.add}
         >
-          <span className="truncate">add text area</span>
+          <span className="truncate">{STACKED_TEXTAREAS_COPY.add}</span>
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -125,21 +127,20 @@ function StackedTextareaRow({
       <Textarea
         value={value}
         onChange={onChange}
-        placeholder="notes, ideas, todos..."
+        placeholder={STACKED_TEXTAREAS_COPY.placeholder}
         className="block w-full resize-y rounded-none border-b border-b-border pt-6 px-4"
         style={{ fontSize }}
       />
       <div className="absolute right-1 top-1 flex gap-0 opacity-0 transition-opacity group-hover:opacity-100">
-        <CopyButton value={value} ariaLabel="copy text" />
+        <CopyButton value={value} ariaLabel={STACKED_TEXTAREAS_COPY.copyText} />
         <Button
           type="button"
           variant="outline"
           size="xs"
           className="border-l-0 px-2"
           onClick={() => onTransform(toCapitalized(value))}
-          aria-label="capitalize"
         >
-          capitalize
+          {STACKED_TEXTAREAS_COPY.capitalize}
         </Button>
         <Button
           type="button"
@@ -147,9 +148,8 @@ function StackedTextareaRow({
           size="xs"
           className="border-l-0 px-2"
           onClick={() => onTransform(value.toUpperCase())}
-          aria-label="all caps"
         >
-          all caps
+          {STACKED_TEXTAREAS_COPY.allCaps}
         </Button>
         <Button
           type="button"
@@ -157,9 +157,8 @@ function StackedTextareaRow({
           size="xs"
           className="border-l-0 px-2"
           onClick={() => onTransform(value.toLowerCase())}
-          aria-label="all lowercase"
         >
-          all lowercase
+          {STACKED_TEXTAREAS_COPY.allLowercase}
         </Button>
         <FontSizeButtons
           onIncrease={increaseFont}
@@ -173,7 +172,7 @@ function StackedTextareaRow({
             size="icon-xs"
             className="border-l-0"
             onClick={onRemove}
-            aria-label="remove text"
+            aria-label={STACKED_TEXTAREAS_COPY.removeText}
           >
             <X className="size-3" />
           </Button>

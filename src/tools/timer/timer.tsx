@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TIMER_COPY } from "@/copy/timer";
 import { cn } from "@/lib/utils";
 import { TIMER_PRESETS } from "@/tools/timer/lib/constants";
 import { isTimerSoundId, TIMER_SOUNDS } from "@/tools/timer/lib/sounds";
@@ -61,7 +62,7 @@ export function TimerTool() {
     >
       <Progress
         value={percentRemaining}
-        aria-label="time remaining"
+        aria-label={TIMER_COPY.timeRemaining}
         className={cn(
           "h-1.5 shrink-0 transition-opacity",
           isInputLocked || justFinished ? "opacity-100" : "opacity-0"
@@ -82,10 +83,10 @@ export function TimerTool() {
             if (isTimerSoundId(value)) setSoundId(value);
           }}
         >
-          <Hint label="alarm sound">
+          <Hint label={TIMER_COPY.alarmSound}>
             <SelectTrigger
               size="xs"
-              aria-label="alarm sound"
+              aria-label={TIMER_COPY.alarmSound}
               className="border-border bg-background text-muted-foreground"
             >
               <Volume2 className="size-3.5" />
@@ -126,7 +127,7 @@ export function TimerTool() {
               onFocus={(event) => event.currentTarget.select()}
               className={inputClassName}
               inputMode="numeric"
-              aria-label="hours"
+              aria-label={TIMER_COPY.hours}
             />
             <span className="text-muted-foreground text-xs">:</span>
             <Input
@@ -138,7 +139,7 @@ export function TimerTool() {
               onFocus={(event) => event.currentTarget.select()}
               className={inputClassName}
               inputMode="numeric"
-              aria-label="minutes"
+              aria-label={TIMER_COPY.minutes}
             />
             <span className="text-muted-foreground text-xs">:</span>
             <Input
@@ -150,27 +151,27 @@ export function TimerTool() {
               onFocus={(event) => event.currentTarget.select()}
               className={inputClassName}
               inputMode="numeric"
-              aria-label="seconds"
+              aria-label={TIMER_COPY.seconds}
             />
           </div>
         )}
 
         <div className="flex items-center justify-center gap-0">
           {isRunning ? (
-            <Hint label="pause">
+            <Hint label={TIMER_COPY.pause}>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 className="border-border"
                 onClick={handlePause}
-                aria-label="pause"
+                aria-label={TIMER_COPY.pause}
               >
                 <Pause className="fill-current" />
               </Button>
             </Hint>
           ) : (
-            <Hint label={isPaused ? "resume" : "start (enter)"}>
+            <Hint label={isPaused ? TIMER_COPY.resume : TIMER_COPY.startHint}>
               <span>
                 <Button
                   type="button"
@@ -179,14 +180,14 @@ export function TimerTool() {
                   className={cn(isPaused && "border-border")}
                   onClick={handlePlay}
                   disabled={!canStart}
-                  aria-label={isPaused ? "resume" : "start"}
+                  aria-label={isPaused ? TIMER_COPY.resume : TIMER_COPY.start}
                 >
                   <Play className="fill-current" />
                 </Button>
               </span>
             </Hint>
           )}
-          <Hint label="reset">
+          <Hint label={TIMER_COPY.reset}>
             <span>
               <Button
                 type="button"
@@ -195,7 +196,7 @@ export function TimerTool() {
                 className="border-border"
                 onClick={handleStop}
                 disabled={state.status === "idle"}
-                aria-label="reset"
+                aria-label={TIMER_COPY.reset}
               >
                 <RotateCcw />
               </Button>
@@ -225,7 +226,7 @@ export function TimerTool() {
             role="status"
             className="font-black text-primary text-sm uppercase leading-none tracking-[0.25em]"
           >
-            time&apos;s up
+            {TIMER_COPY.finished}
           </span>
         )}
       </div>

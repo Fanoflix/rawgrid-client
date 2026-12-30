@@ -1,3 +1,4 @@
+import { FONT_COPY } from "@/copy/settings";
 import { hexToRgb, parseHexInput } from "@/tools/color-picker/lib/utils";
 
 export type ThemeMode = "light" | "dark";
@@ -37,22 +38,22 @@ export const DEFAULT_THEME_COLORS: Record<ThemeMode, Record<ThemeColorKey, strin
 
 export const FONT_OPTIONS: Record<FontSlot, readonly FontOption[]> = {
   ui: [
-    { id: "nunito-sans", label: "nunito sans", family: '"Nunito Sans Variable", sans-serif' },
-    { id: "inter", label: "inter", family: '"Inter Variable", sans-serif' },
-    { id: "geist", label: "geist", family: '"Geist Variable", sans-serif' },
-    { id: "ibm-plex-sans", label: "ibm plex sans", family: '"IBM Plex Sans Variable", sans-serif' },
-    { id: "system", label: "system", family: "system-ui, sans-serif" },
+    { id: "nunito-sans", label: FONT_COPY.ui["nunito-sans"], family: '"Nunito Sans Variable", sans-serif' },
+    { id: "inter", label: FONT_COPY.ui.inter, family: '"Inter Variable", sans-serif' },
+    { id: "geist", label: FONT_COPY.ui.geist, family: '"Geist Variable", sans-serif' },
+    { id: "ibm-plex-sans", label: FONT_COPY.ui["ibm-plex-sans"], family: '"IBM Plex Sans Variable", sans-serif' },
+    { id: "system", label: FONT_COPY.ui.system, family: "system-ui, sans-serif" },
   ],
   mono: [
     {
       id: "system",
-      label: "system mono",
+      label: FONT_COPY.mono.system,
       family:
         'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
     },
-    { id: "jetbrains-mono", label: "jetbrains mono", family: '"JetBrains Mono Variable", monospace' },
-    { id: "geist-mono", label: "geist mono", family: '"Geist Mono Variable", monospace' },
-    { id: "fira-code", label: "fira code", family: '"Fira Code Variable", monospace' },
+    { id: "jetbrains-mono", label: FONT_COPY.mono["jetbrains-mono"], family: '"JetBrains Mono Variable", monospace' },
+    { id: "geist-mono", label: FONT_COPY.mono["geist-mono"], family: '"Geist Mono Variable", monospace' },
+    { id: "fira-code", label: FONT_COPY.mono["fira-code"], family: '"Fira Code Variable", monospace' },
   ],
 };
 

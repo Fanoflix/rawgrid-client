@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { COMMON_COPY } from "@/copy/common";
 import { cn } from "@/lib/utils";
 
 export interface CopyButtonProps {
@@ -14,7 +15,7 @@ export interface CopyButtonProps {
 export function CopyButton({
   value,
   className,
-  ariaLabel = "copy",
+  ariaLabel = COMMON_COPY.copy,
   isIconOnly = false,
 }: CopyButtonProps) {
   const [isCopied, setIsCopied] = useState(false);
@@ -38,7 +39,7 @@ export function CopyButton({
           className
         )}
         onClick={handleCopy}
-        aria-label={isCopied ? "copied" : ariaLabel}
+        aria-label={isCopied ? COMMON_COPY.copied : ariaLabel}
       >
         {isCopied ? <Check /> : <Copy />}
       </Button>
@@ -59,10 +60,10 @@ export function CopyButton({
     >
       <span className="grid">
         <span className={cn("col-start-1 row-start-1", isCopied && "invisible")}>
-          copy
+          {COMMON_COPY.copy}
         </span>
         <span className={cn("col-start-1 row-start-1", !isCopied && "invisible")}>
-          copied
+          {COMMON_COPY.copied}
         </span>
       </span>
     </Button>
