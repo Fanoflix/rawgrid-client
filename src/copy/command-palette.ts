@@ -87,6 +87,7 @@ export const COMMAND_COPY = {
   "layout-reset": { group: COMMAND_GROUPS.layout, label: "Reset layout" },
   "layout-edit": { group: COMMAND_GROUPS.layout, label: "Toggle edit mode" },
   "layout-unfocus": { group: COMMAND_GROUPS.focus, label: "Exit focus mode" },
+  "layout-sidebar": { group: COMMAND_GROUPS.focus, label: "Toggle focus mode sidebar" },
 } as const satisfies Record<string, CommandCopy>;
 
 export type CommandId = keyof typeof COMMAND_COPY;

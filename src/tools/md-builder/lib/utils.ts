@@ -3,6 +3,8 @@ import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import { hasModKey } from "@/lib/utils";
 import { COMMENT_SHORTCUT } from "@/tools/md-builder/lib/constants";
 
+const HOME_FOLDER = /^(?:\/(?:Users|home)\/[^/]+|[A-Z]:\\Users\\[^\\]+)(?=[\\/]|$)/;
+
 function easeOutCubic(progress: number) {
   return 1 - Math.pow(1 - progress, 3);
 }
@@ -135,6 +137,10 @@ export function sessionHostLabel(hostKind: string, hostApp: string | null) {
       : MD_BUILDER_COPY.live.hostTerminal;
   }
   return null;
+}
+
+export function shortenHomeFolder(path: string) {
+  return path.replace(HOME_FOLDER, "~");
 }
 
 export function formatNoteTime(at: string | null) {

@@ -118,6 +118,7 @@ import {
   sessionHostLabel,
   liveButtonLabel,
   sessionLabel,
+  shortenHomeFolder,
   timeSince,
 } from "@/tools/md-builder/lib/utils";
 
@@ -1941,16 +1942,14 @@ function LivePanel({
             >
               <LiveDot isActive={hasAgentStarted} />
               <span className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-1">
-                  <span className="truncate">
-                    {MD_BUILDER_COPY.live.connectedTo(sessionLabel(connected))}
-                  </span>
+                <span className="line-clamp-2 wrap-break-word">
+                  {MD_BUILDER_COPY.live.connectedTo(sessionLabel(connected))}
+                </span>
+                <span className="flex">
                   <SessionId id={connected.id} />
                 </span>
                 {hasAgentStarted ? (
-                  <span className="truncate font-mono text-10 text-muted-foreground">
-                    {connected.cwd}
-                  </span>
+                  <SessionFolder cwd={connected.cwd} />
                 ) : (
                   <span className="md-breathing text-10 text-orange-500 dark:text-orange-400">
                     {isAgentAway
@@ -1963,7 +1962,7 @@ function LivePanel({
                 type="button"
                 variant="outline"
                 size="xs"
-                className="ml-auto"
+                className="ml-auto shrink-0"
                 onClick={onDisconnect}
               >
                 {MD_BUILDER_COPY.live.disconnect}
@@ -2074,8 +2073,10 @@ function SessionList({ state, onConnect }: SessionListProps) {
           )}
         >
           <span className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-1 truncate">
-              <span className="truncate">{sessionLabel(session)}</span>
+            <span className="line-clamp-2 wrap-break-word">
+              {sessionLabel(session)}
+            </span>
+            <span className="flex items-center gap-1">
               <SessionId id={session.id} />
               {session.canWake && (
                 <Hint label={MD_BUILDER_COPY.live.readyHint}>
@@ -2108,9 +2109,7 @@ function SessionList({ state, onConnect }: SessionListProps) {
                   .join(" · ")}
               </span>
             </Hint>
-            <span className="truncate font-mono text-10 text-muted-foreground">
-              {session.cwd}
-            </span>
+            <SessionFolder cwd={session.cwd} />
           </span>
           {session.isTaken ? (
             <span className="ml-auto shrink-0 text-muted-foreground">
@@ -2120,7 +2119,7 @@ function SessionList({ state, onConnect }: SessionListProps) {
             <Button
               type="button"
               size="xs"
-              className="ml-auto"
+              className="ml-auto shrink-0"
               disabled={state.connectingPort !== null}
               onClick={() => onConnect(session)}
             >
@@ -2132,6 +2131,14 @@ function SessionList({ state, onConnect }: SessionListProps) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function SessionFolder({ cwd }: { cwd: string }) {
+  return (
+    <span className="font-mono text-10 wrap-anywhere text-muted-foreground">
+      {shortenHomeFolder(cwd)}
+    </span>
   );
 }
 
