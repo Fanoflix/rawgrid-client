@@ -8,6 +8,8 @@ export const PROTOCOL_VERSION = 2;
 
 export const PORT_RANGE = { first: 47821, last: 47850 } as const;
 export const HELLO_PATH = "/hello";
+export const WAIT_PATH = "/wait";
+export const WAIT_HEADER = "x-rawgrid-hook";
 
 export const DEFAULT_ALLOWED_ORIGINS = [
   "https://fanoflix.github.io",
@@ -18,6 +20,7 @@ export const DEFAULT_ALLOWED_ORIGINS = [
 export const CALL_TIMEOUT_MS = 120_000;
 export const RECONNECT_GRACE_MS = 30_000;
 export const HEARTBEAT_MS = 15_000;
+export const WAKE_DELAY_MS = 600;
 
 export interface ClientToolAnnotations {
   readOnlyHint?: boolean;
@@ -45,6 +48,8 @@ export interface SessionInfo {
   agent: AgentInfo | null;
   lastAgentCallAt: string | null;
   host: SessionHost;
+  canWake: boolean;
+  waitingSince: string | null;
 }
 
 export type CallOutcome =
@@ -102,6 +107,11 @@ const tabMessageSchema = z.union([
     id: z.string(),
     path: z.string().min(1),
     includeData: z.boolean(),
+  }),
+  z.object({
+    type: z.literal("attention"),
+    seq: z.number().int().nullable(),
+    sinceSeq: z.number().int().nullable(),
   }),
 ]);
 

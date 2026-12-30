@@ -59,8 +59,9 @@ const SETTINGS_TEXT = {
   dark: "dark",
   modifying: "modifying",
   themeMode: "theme mode",
-  colorLabels: { primary: "primary", secondary: "secondary" },
+  colorLabels: { background: "background", primary: "primary", secondary: "secondary" },
   colorHints: {
+    background: "the page, panels and popovers",
     primary: "buttons, highlights, active states",
     secondary: "comment cards, muted surfaces",
   },

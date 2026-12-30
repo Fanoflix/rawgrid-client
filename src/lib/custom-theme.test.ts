@@ -45,6 +45,27 @@ describe("customThemeCss", () => {
     expect(customThemeCss({ fonts: {}, light: {}, dark: {} })).toBe("");
   });
 
+  it("builds every surface and text color from a custom background", () => {
+    const css = customThemeCss({ fonts: {}, light: { background: "#fdf6e3" }, dark: { background: "#1e293b" } });
+    const [light, dark] = css.split("\n");
+    expect(light).toMatch(/^html:not\(\.dark\) \{ --background: #fdf6e3; --card: #fdf6e3; --popover: #fdf6e3; /);
+    expect(light).toContain("--foreground: oklch(0.141 0.005 285.823);");
+    expect(light).toContain("--border: color-mix(in oklab, oklch(0.141 0.005 285.823) 12%, #fdf6e3);");
+    expect(dark).toContain("--popover: color-mix(in oklab, oklch(0.985 0 0) 6%, #1e293b);");
+    expect(dark).toContain("--foreground: oklch(0.985 0 0);");
+  });
+
+  it("switches to light text when the light theme gets a dark background", () => {
+    const css = customThemeCss({ fonts: {}, light: { background: "#111827" }, dark: {} });
+    expect(css).toContain("--foreground: oklch(0.985 0 0);");
+  });
+
+  it("writes nothing for the default backgrounds", () => {
+    expect(
+      customThemeCss({ fonts: {}, light: { background: "#ffffff" }, dark: { background: "#09090b" } })
+    ).toBe("");
+  });
+
   it("writes a secondary color with its own readable foreground", () => {
     expect(
       customThemeCss({ fonts: {}, light: {}, dark: { secondary: "#1e3a8a" } })

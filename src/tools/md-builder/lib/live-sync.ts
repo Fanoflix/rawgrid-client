@@ -683,6 +683,28 @@ export function agentCallFrom(tool: string, args: Record<string, unknown>): Agen
   return `unknown tool: ${tool}`;
 }
 
+export function unansweredThreadSeqs(document: ReviewDocument, seq: number): Record<number, number> {
+  return Object.fromEntries(
+    document.comments
+      .filter((comment) => {
+        const last = comment.notes.at(-1);
+        return last !== undefined && authorOf(last) === "user";
+      })
+      .map((comment) => [comment.id, seq])
+  );
+}
+
+export function unreadReplySeqs(pending: Record<number, number>, readSeq: number | null) {
+  if (readSeq === null) return pending;
+  const unread = Object.entries(pending).filter(([, seq]) => seq > readSeq);
+  return unread.length === Object.keys(pending).length ? pending : Object.fromEntries(unread);
+}
+
+export function attentionFrom(pending: Record<number, number>, readSeq: number | null) {
+  const unread = Object.values(unreadReplySeqs(pending, readSeq));
+  return unread.length ? { seq: Math.max(...unread), sinceSeq: readSeq } : null;
+}
+
 export function documentSnapshot(published: ReviewDocument, log: LiveLog, path: string | null = null) {
   return {
     name: published.name,

@@ -1696,12 +1696,6 @@ function LivePanel({
   onConnect,
   onDisconnect,
 }: LivePanelProps) {
-  const [setupId, setSetupId] = useState<
-    (typeof LIVE_SETUP_COMMANDS)[number]["id"]
-  >(LIVE_SETUP_COMMANDS[0].id);
-  const setup =
-    LIVE_SETUP_COMMANDS.find((command) => command.id === setupId) ??
-    LIVE_SETUP_COMMANDS[0];
   const connected = state.connected;
 
   return (
@@ -1737,37 +1731,13 @@ function LivePanel({
       <PopoverContent
         side="bottom"
         align="end"
-        className="max-h-(--available-height) w-md max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto border-2 border-border p-3 text-xs/relaxed shadow-2xl shadow-black/50 ring-0"
+        className="max-h-[min(75vh,var(--available-height))] w-md max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto border-2 border-border p-3 text-xs/relaxed shadow-2xl shadow-black/50 ring-0"
       >
         <PopoverTitle>{MD_BUILDER_TEXT.liveTitle}</PopoverTitle>
         <p className="text-muted-foreground">{MD_BUILDER_TEXT.liveIntro}</p>
 
         <section className="flex flex-col gap-1.5">
-          <h4 className="font-semibold">{MD_BUILDER_TEXT.liveStepSetup}</h4>
-          <span className="flex">
-            {LIVE_SETUP_COMMANDS.map((command, index) => (
-              <Button
-                key={command.id}
-                type="button"
-                variant={command.id === setupId ? "default" : "outline"}
-                size="xs"
-                className={cn(index > 0 && "border-l-0")}
-                aria-pressed={command.id === setupId}
-                onClick={() => setSetupId(command.id)}
-              >
-                {command.label}
-              </Button>
-            ))}
-          </span>
-          {setup.id === "cursor" && (
-            <span className="text-muted-foreground">
-              {MD_BUILDER_TEXT.liveStepCursorHint}
-            </span>
-          )}
-          <CopyableCode value={setup.command} />
-        </section>
-        <section className="flex flex-col gap-1.5">
-          <h4 className="font-semibold">{MD_BUILDER_TEXT.liveStepConnect}</h4>
+          <h4 className="font-semibold">{MD_BUILDER_TEXT.liveConnectTitle}</h4>
           {connected ? (
             <div
               className={cn(
@@ -1809,28 +1779,27 @@ function LivePanel({
             <>
               <SessionList state={state} onConnect={onConnect} />
               <p className="text-10 text-muted-foreground">
-                {MD_BUILDER_TEXT.liveAutoConnectHint}
-              </p>
-              <p className="text-10 text-muted-foreground">
                 {MD_BUILDER_TEXT.liveLocalNetworkHint}
               </p>
             </>
           )}
         </section>
-        <section className="flex flex-col gap-1.5">
-          <h4 className="font-semibold">{MD_BUILDER_TEXT.liveStepPrompt}</h4>
-          <CopyableCode value={MD_BUILDER_TEXT.livePrompt} />
-        </section>
-        <section className="flex flex-col gap-1.5">
-          <h4 className="font-semibold">{MD_BUILDER_TEXT.liveStepAllow}</h4>
-          <p className="text-muted-foreground">
-            {MD_BUILDER_TEXT.liveAllowWhy}
-          </p>
-          <span className="text-muted-foreground">
-            {MD_BUILDER_TEXT.liveAllowHow}
-          </span>
-          <CopyableCode value={MD_BUILDER_TEXT.liveAllowRule} />
-        </section>
+        {connected && !hasAgentStarted && (
+          <section className="flex flex-col gap-1.5">
+            <h4 className="font-semibold">{MD_BUILDER_TEXT.livePromptTitle}</h4>
+            <CopyableCode value={MD_BUILDER_TEXT.livePrompt} />
+          </section>
+        )}
+        {connected || state.sessions.length > 0 ? (
+          <details>
+            <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+              {MD_BUILDER_TEXT.liveSetupMore}
+            </summary>
+            <LiveSetup />
+          </details>
+        ) : (
+          <LiveSetup />
+        )}
         {state.message && (
           <p role="status" className="bg-destructive/10 p-2 text-destructive">
             {state.message}
@@ -1838,6 +1807,47 @@ function LivePanel({
         )}
       </PopoverContent>
     </Popover>
+  );
+}
+
+function LiveSetup() {
+  const [setupId, setSetupId] = useState<
+    (typeof LIVE_SETUP_COMMANDS)[number]["id"]
+  >(LIVE_SETUP_COMMANDS[0].id);
+  const setup =
+    LIVE_SETUP_COMMANDS.find((command) => command.id === setupId) ??
+    LIVE_SETUP_COMMANDS[0];
+
+  return (
+    <section className="flex flex-col gap-1.5 pt-1.5">
+      <h4 className="font-semibold">{MD_BUILDER_TEXT.liveSetupTitle}</h4>
+      <span className="flex">
+        {LIVE_SETUP_COMMANDS.map((command, index) => (
+          <Button
+            key={command.id}
+            type="button"
+            variant={command.id === setupId ? "default" : "outline"}
+            size="xs"
+            className={cn(index > 0 && "border-l-0")}
+            aria-pressed={command.id === setupId}
+            onClick={() => setSetupId(command.id)}
+          >
+            {command.label}
+          </Button>
+        ))}
+      </span>
+      <span className="text-muted-foreground">
+        {MD_BUILDER_TEXT.liveSetupHints[setup.id]}
+      </span>
+      <CopyableCode value={setup.command} />
+      {setup.id === "claude" && (
+        <>
+          <h4 className="pt-1.5 font-semibold">{MD_BUILDER_TEXT.liveAllowTitle}</h4>
+          <span className="text-muted-foreground">{MD_BUILDER_TEXT.liveAllowHow}</span>
+          <CopyableCode value={MD_BUILDER_TEXT.liveAllowRule} />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -1872,7 +1882,14 @@ function SessionList({ state, onConnect }: SessionListProps) {
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1 truncate">
               {sessionLabel(session)}
-              {!session.isAgentActive && (
+              {session.canWake && (
+                <Hint label={MD_BUILDER_TEXT.liveReadyHint}>
+                  <span className="font-mono text-10 text-muted-foreground">
+                    · {MD_BUILDER_TEXT.liveReady}
+                  </span>
+                </Hint>
+              )}
+              {!session.canWake && !session.isAgentActive && (
                 <Hint label={MD_BUILDER_TEXT.liveIdleHint}>
                   <span className="font-mono text-10 text-muted-foreground">
                     · {MD_BUILDER_TEXT.liveIdle}

@@ -9,7 +9,7 @@ import {
 import type { Bridge } from "./bridge.js";
 import type { CallOutcome } from "./protocol.js";
 
-export const SERVER_INFO = { name: "rawgrid", version: "0.3.0" } as const;
+export const SERVER_INFO = { name: "rawgrid", version: "0.4.0" } as const;
 
 const BUILT_IN_TOOLS = {
   status: "client_status",
@@ -24,6 +24,7 @@ function instructionsFor(bridge: Bridge) {
   return [
     "This server connects you to a rawgrid browser tab, such as md builder. The tab offers its own tools once the user connects it.",
     `If ${BUILT_IN_TOOLS.status} says no tab is connected, ask the user to open md builder in rawgrid, click live, and connect to session ${id} (${cwd}).`,
+    "When md builder is connected and the user asks for a review, or you are woken because they commented, call get_document and follow the guide in its answer: it holds the user's rules for answering comments.",
     `If the tab's tools do not show up in your tool list, use ${BUILT_IN_TOOLS.list} and ${BUILT_IN_TOOLS.call} instead.`,
   ].join(" ");
 }

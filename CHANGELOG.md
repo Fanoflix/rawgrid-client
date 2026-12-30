@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0
+
+### MD Builder live mode
+
+- No more pasting a prompt. Install the new rawgrid plugin for your agent once, and a chat wakes up by itself when you comment on its document. Pick the chat, write a comment, and the answer comes back in the thread. Each answer ends the chat's turn, so you can still type in it between comments.
+- Comments that were already waiting for an answer get one as soon as you connect.
+- The live panel closes once you pick a chat that answers on its own. Those chats are listed first, and chats in use by another tab are listed last.
+- Agents without the plugin need one short sentence instead of the long prompt. The rules for answering comments now come with the document.
+- The live panel is at most 75% of the screen high and scrolls. The setup steps are folded away once a chat is found.
+- Waking a chat needs `@rawgrid/client-mcp` 0.4.0.
+
+### Settings
+
+- Pick a background color for light and dark mode. Panels, popovers, borders and text follow it, so everything stays readable. It's in the settings JSON too, as `background`.
+
 ## 1.4.0
 
 ### Open markdown files from your computer

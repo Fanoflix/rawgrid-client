@@ -10,6 +10,7 @@ import {
   applyAgentCall,
   applyUserOp,
   authorOf,
+  attentionFrom,
   documentSnapshot,
   imageRequestFrom,
   eventForAgent,
@@ -23,6 +24,8 @@ import {
   reopenRange,
   splitNoteTime,
   trimQuote,
+  unansweredThreadSeqs,
+  unreadReplySeqs,
   withNoteTime,
   userEventsSince,
   type AgentCall,
@@ -473,5 +476,29 @@ describe("add_image", () => {
       documentPath: null,
     });
     expect(imageRequestFrom({ after: "x" })).toBe("missing or invalid argument: path");
+  });
+});
+
+describe("waking the agent", () => {
+  it("counts only threads whose last note is the user's as unanswered", () => {
+    const seqs = unansweredThreadSeqs(BASE, 40);
+    const lastAuthors = BASE.comments.map((comment) => [comment.id, authorOf(comment.notes.at(-1)!)]);
+    expect(Object.keys(seqs).map(Number)).toEqual(
+      lastAuthors.filter(([, author]) => author === "user").map(([id]) => id)
+    );
+    expect(new Set(Object.values(seqs))).toEqual(new Set([40]));
+  });
+
+  it("asks for attention only for comments the agent hasn't read", () => {
+    expect(attentionFrom({}, null)).toBeNull();
+    expect(attentionFrom({ 1: 40, 2: 42 }, null)).toEqual({ seq: 42, sinceSeq: null });
+    expect(attentionFrom({ 1: 40, 2: 42 }, 41)).toEqual({ seq: 42, sinceSeq: 41 });
+    expect(attentionFrom({ 1: 40, 2: 42 }, 42)).toBeNull();
+  });
+
+  it("keeps the same object when nothing was read, so React skips the update", () => {
+    const pending = { 1: 40 };
+    expect(unreadReplySeqs(pending, 39)).toBe(pending);
+    expect(unreadReplySeqs(pending, 40)).toEqual({});
   });
 });

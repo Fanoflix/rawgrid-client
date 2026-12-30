@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
+  type ServerResponse,
   type Server as HttpServer,
 } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -13,6 +14,9 @@ import {
   RECONNECT_GRACE_MS,
   PROTOCOL,
   PROTOCOL_VERSION,
+  WAIT_HEADER,
+  WAIT_PATH,
+  WAKE_DELAY_MS,
   parseTabMessage,
   type AgentInfo,
   type CallOutcome,
@@ -24,6 +28,8 @@ import { locateDocument, readImage } from "./files.js";
 import { chatNameFor } from "./chat-name.js";
 import { ancestorsOf, hostFromAncestry } from "./host.js";
 import { isAllowedHost, isAllowedOrigin } from "./security.js";
+import { wakePromptFor } from "./wake-prompt.js";
+import { createWaker, type Waiter } from "./waker.js";
 
 export interface BridgeOptions {
   ports: { first: number; last: number };
@@ -32,6 +38,7 @@ export interface BridgeOptions {
   callTimeoutMs?: number;
   heartbeatMs?: number;
   reconnectGraceMs?: number;
+  wakeDelayMs?: number;
   readChatName?: (pids: readonly number[]) => string | null;
 }
 
@@ -122,15 +129,52 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
     agent: null,
     lastAgentCallAt: null,
     host: hostFromAncestry(ancestors.map(({ command }) => command)),
+    canWake: false,
+    waitingSince: null,
   };
+  const waker = createWaker({
+    delayMs: options.wakeDelayMs ?? WAKE_DELAY_MS,
+    onChange: () => broadcastSession(),
+  });
 
   function currentSession() {
     session.name = readChatName(ancestorPids);
+    session.canWake = waker.canWake();
+    session.waitingSince = waker.waitingSince();
     return session;
+  }
+
+  function holdWaitingChat(request: IncomingMessage, response: ServerResponse) {
+    const pid = Number(new URL(request.url ?? "", "http://127.0.0.1").searchParams.get("pid"));
+    if (!ancestorPids.includes(pid)) {
+      response.writeHead(404);
+      response.end();
+      return;
+    }
+    const waiter: Waiter = {
+      wake(prompt) {
+        response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+        response.end(prompt);
+      },
+      dismiss() {
+        response.writeHead(204);
+        response.end();
+      },
+    };
+    response.on("close", () => waker.drop(waiter));
+    waker.arm(waiter);
   }
 
   const httpServer = createServer((request, response) => {
     const origin = request.headers.origin;
+    const isWaitRequest =
+      request.method === "GET" &&
+      request.url?.startsWith(WAIT_PATH) === true &&
+      request.headers[WAIT_HEADER] !== undefined;
+    if (isWaitRequest && !origin && isAllowedHost(request.headers.host, port)) {
+      holdWaitingChat(request, response);
+      return;
+    }
     const isTrusted =
       isAllowedOrigin(origin, options.allowedOrigins) &&
       isAllowedHost(request.headers.host, port);
@@ -234,6 +278,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   function releaseTab(socket: WebSocket) {
     if (registered?.socket !== socket) return;
     registered = null;
+    waker.setAttention(null);
     dropPendingCalls();
     broadcastSession();
   }
@@ -252,12 +297,21 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
         clientName: message.client.name,
         tools: message.tools,
       };
+      waker.startTab();
       advertise(message.tools);
       broadcastSession();
       [...tabWaiters].forEach((wake) => wake());
       return;
     }
     if (registered?.socket !== socket) return;
+    if (message.type === "attention") {
+      waker.setAttention(
+        message.seq === null
+          ? null
+          : { seq: message.seq, prompt: wakePromptFor(message.sinceSeq) }
+      );
+      return;
+    }
     if (message.type === "locate") {
       void locateDocument(options.cwd, message).then((located) =>
         send(socket, { type: "located", id: message.id, ...located })
@@ -357,6 +411,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       clearInterval(heartbeat);
       [...tabWaiters].forEach((wake) => wake());
       dropPendingCalls();
+      waker.close();
       sockets.forEach((socket) => socket.terminate());
       return new Promise<void>((resolve) => {
         webSocketServer.close(() => httpServer.close(() => resolve()));

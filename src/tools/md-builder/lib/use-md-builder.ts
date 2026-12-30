@@ -83,6 +83,9 @@ import {
   reopenRange,
   userEventsSince,
   withNoteTime,
+  attentionFrom,
+  unansweredThreadSeqs,
+  unreadReplySeqs,
 } from "@/tools/md-builder/lib/live-sync";
 import {
   imageSources,
@@ -103,6 +106,7 @@ import {
   isCommentShortcut,
   relativeImagePath,
   resolveImageSource,
+  agentGuide,
 } from "@/tools/md-builder/lib/utils";
 
 export interface SelectionAnchor {
@@ -378,6 +382,7 @@ export function useMdBuilder() {
   const [incomingNote, setIncomingNote] = useState<IncomingNote | null>(null);
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
   const [isAgentAway, setIsAgentAway] = useState(false);
+  const [agentReadSeq, setAgentReadSeq] = useState<number | null>(null);
   const activeAgentCallsRef = useRef(0);
   const agentAwayTimerRef = useRef<number | null>(null);
   const [pendingReplySeqs, setPendingReplySeqs] = useState<Record<number, number>>({});
@@ -387,6 +392,8 @@ export function useMdBuilder() {
   const [imageUrlsByPath, setImageUrlsByPath] = useState<Record<string, string>>({});
   const requestedImagesRef = useRef(new Set<string>());
   const liveFilesRef = useRef<LiveFiles | null>(null);
+  const canWakeRef = useRef(false);
+  const waitingSinceRef = useRef<string | null>(null);
   const { value: rememberedPaths, setValue: setRememberedPaths } = useToolState<Record<string, string>>({
     tool: "md-builder:document-paths",
     initialValue: NO_PATHS,
@@ -952,16 +959,12 @@ export function useMdBuilder() {
       if (tool === LIVE_TOOL_NAMES.waitForActivity) {
         const sinceSeq =
           typeof args.sinceSeq === "number" ? args.sinceSeq : syncRef.current.log.seq;
-        setPendingReplySeqs((current) => {
-          const entries = Object.entries(current).filter(([, seq]) => seq > sinceSeq);
-          return entries.length === Object.keys(current).length
-            ? current
-            : Object.fromEntries(entries);
-        });
+        setPendingReplySeqs((current) => unreadReplySeqs(current, sinceSeq));
         setAgentStatus({ isWorking: false, text: MD_BUILDER_TEXT.agentWaiting, threadId: null });
         const result = await waitForActivity(args);
-        const value = result.ok ? (result.value as { events?: unknown[] }) : null;
+        const value = result.ok ? (result.value as { seq: number; events?: unknown[] }) : null;
         if (value?.events?.length) {
+          setAgentReadSeq(value.seq);
           setAgentStatus({ isWorking: true, text: MD_BUILDER_TEXT.agentThinking, threadId: null });
         }
         return result;
@@ -975,9 +978,13 @@ export function useMdBuilder() {
         const hint = typeof args.documentPath === "string" ? args.documentPath.trim() : "";
         if (hint) await locateDocument(hint);
         const sync = syncRef.current;
+        setAgentReadSeq(sync.log.seq);
         return {
           ok: true,
-          value: documentSnapshot(sync.published ?? viewRef.current, sync.log, documentPathRef.current),
+          value: {
+            guide: agentGuide(canWakeRef.current),
+            ...documentSnapshot(sync.published ?? viewRef.current, sync.log, documentPathRef.current),
+          },
         };
       }
       if (tool === LIVE_TOOL_NAMES.addImage) return addImage(args);
@@ -1015,23 +1022,62 @@ export function useMdBuilder() {
 
   useEffect(() => clearAgentAwayTimer, [clearAgentAwayTimer]);
 
+  const attention = useMemo(
+    () => attentionFrom(pendingReplySeqs, agentReadSeq),
+    [agentReadSeq, pendingReplySeqs]
+  );
+
+  function showAgentWaiting() {
+    setIsAgentAway(false);
+    setAgentStatus({ isWorking: false, text: MD_BUILDER_TEXT.agentWaiting, threadId: null });
+  }
+
+  function followSession({ canWake, waitingSince }: ClientMcpSession) {
+    canWakeRef.current = canWake;
+    if (waitingSince === waitingSinceRef.current) return;
+    waitingSinceRef.current = waitingSince;
+    if (waitingSince !== null) {
+      clearAgentAwayTimer();
+      setPendingReplySeqs((current) => unreadReplySeqs(current, agentReadSeq));
+      showAgentWaiting();
+      return;
+    }
+    if (attention) {
+      setAgentStatus({ isWorking: true, text: MD_BUILDER_TEXT.agentReading, threadId: null });
+    }
+  }
+
   const live = useLiveMode({
     hasDocument: reviewDoc.source.length > 0,
     fileTabId,
     canReconnect,
     onCall: handleAgentCall,
-    onConnected: () => {
+    onSessionChange: followSession,
+    onConnected: (session) => {
       clearAgentAwayTimer();
       setIsAgentAway(false);
       setAgentStatus(null);
-      setPendingReplySeqs({});
+      setAgentReadSeq(null);
       requestedImagesRef.current.clear();
       publish();
+      setPendingReplySeqs(unansweredThreadSeqs(viewRef.current, syncRef.current.log.seq));
+      canWakeRef.current = session.canWake;
+      waitingSinceRef.current = session.waitingSince;
+      if (session.canWake) showAgentWaiting();
       queueDiskWrite();
     },
   });
   const isLive = live.state.connected !== null;
-  const { locateDocument: locateWithBridge, readImage, setIsPanelOpen: setIsLivePanelOpen } = live;
+  const {
+    locateDocument: locateWithBridge,
+    readImage,
+    setAttention,
+    setIsPanelOpen: setIsLivePanelOpen,
+  } = live;
+
+  useEffect(() => {
+    if (isLive) setAttention(attention);
+  }, [attention, isLive, setAttention]);
 
   async function connectToSession(session: ClientMcpSession) {
     if (handle) {

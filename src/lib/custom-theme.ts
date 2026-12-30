@@ -1,7 +1,7 @@
 import { hexToRgb, parseHexInput } from "@/tools/color-picker/lib/utils";
 
 export type ThemeMode = "light" | "dark";
-export type ThemeColorKey = "primary" | "secondary";
+export type ThemeColorKey = "background" | "primary" | "secondary";
 export type FontSlot = "ui" | "mono";
 
 export type ModeColors = Partial<Record<ThemeColorKey, string>>;
@@ -19,7 +19,7 @@ export interface FontOption {
 }
 
 export const THEME_MODES: readonly ThemeMode[] = ["light", "dark"];
-export const THEME_COLOR_KEYS: readonly ThemeColorKey[] = ["primary", "secondary"];
+export const THEME_COLOR_KEYS: readonly ThemeColorKey[] = ["background", "primary", "secondary"];
 export const FONT_SLOTS: readonly FontSlot[] = ["ui", "mono"];
 
 export const CUSTOM_THEME_STORAGE = {
@@ -31,8 +31,8 @@ export const CUSTOM_THEME_STORAGE = {
 export const EMPTY_CUSTOM_THEME: CustomTheme = { fonts: {}, light: {}, dark: {} };
 
 export const DEFAULT_THEME_COLORS: Record<ThemeMode, Record<ThemeColorKey, string>> = {
-  light: { primary: "#e7000b", secondary: "#f4f4f5" },
-  dark: { primary: "#fb2c36", secondary: "#27272a" },
+  light: { background: "#ffffff", primary: "#e7000b", secondary: "#f4f4f5" },
+  dark: { background: "#09090b", primary: "#fb2c36", secondary: "#27272a" },
 };
 
 export const FONT_OPTIONS: Record<FontSlot, readonly FontOption[]> = {
@@ -61,10 +61,38 @@ export const DEFAULT_FONTS: Record<FontSlot, string> = {
   mono: "system",
 };
 
-const COLOR_VARIABLES: Record<ThemeColorKey, string> = {
+const COLOR_VARIABLES: Record<Exclude<ThemeColorKey, "background">, string> = {
   primary: "--primary",
   secondary: "--secondary",
 };
+
+const SURFACE_TINTS: Record<ThemeMode, readonly (readonly [string, number])[]> = {
+  light: [
+    ["--card", 0],
+    ["--popover", 0],
+    ["--muted", 4],
+    ["--accent", 4],
+    ["--border", 12],
+    ["--input", 9],
+  ],
+  dark: [
+    ["--card", 6],
+    ["--popover", 6],
+    ["--muted", 12],
+    ["--accent", 12],
+    ["--border", 14],
+    ["--input", 17],
+  ],
+};
+
+const TEXT_ON_BACKGROUND = [
+  "--foreground",
+  "--card-foreground",
+  "--popover-foreground",
+  "--accent-foreground",
+] as const;
+
+const MUTED_TEXT_PERCENT = 68;
 
 const FONT_VARIABLES: Record<FontSlot, string> = {
   ui: "--font-ui",
@@ -136,6 +164,20 @@ export function withoutDefaults(theme: CustomTheme): CustomTheme {
   return { fonts, light: colorsFor("light"), dark: colorsFor("dark") };
 }
 
+function mixed(color: string, percent: number, base: string) {
+  return percent === 0 ? base : `color-mix(in oklab, ${color} ${percent}%, ${base})`;
+}
+
+export function backgroundDeclarations(mode: ThemeMode, hex: string) {
+  const text = readableForeground(hex);
+  return [
+    `--background: ${hex};`,
+    ...SURFACE_TINTS[mode].map(([variable, percent]) => `${variable}: ${mixed(text, percent, hex)};`),
+    ...TEXT_ON_BACKGROUND.map((variable) => `${variable}: ${text};`),
+    `--muted-foreground: ${mixed(text, MUTED_TEXT_PERCENT, hex)};`,
+  ];
+}
+
 function cssRule(selector: string, declarations: string[]) {
   return declarations.length ? `${selector} { ${declarations.join(" ")} }` : "";
 }
@@ -151,6 +193,7 @@ export function customThemeCss(theme: CustomTheme) {
     const declarations = THEME_COLOR_KEYS.flatMap((key) => {
       const hex = clean[mode][key];
       if (!hex) return [];
+      if (key === "background") return backgroundDeclarations(mode, hex);
       const variable = COLOR_VARIABLES[key];
       return [`${variable}: ${hex};`, `${variable}-foreground: ${readableForeground(hex)};`];
     });
