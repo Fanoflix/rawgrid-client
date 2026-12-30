@@ -1,7 +1,7 @@
 export const CLIENT_MCP = {
   protocol: "rawgrid-client-mcp",
   firstPort: 47821,
-  lastPort: 47830,
+  lastPort: 47850,
   helloPath: "/hello",
   probeTimeoutMs: 1500,
   connectTimeoutMs: 6000,
@@ -21,6 +21,7 @@ export type ClientMcpHostKind = "background" | "terminal" | "unknown";
 export interface ClientMcpSession {
   port: number;
   id: string;
+  name: string | null;
   cwd: string;
   startedAt: string;
   agentName: string | null;
@@ -76,6 +77,7 @@ export interface ClientMcpConnection {
 
 interface SessionPayload {
   id: string;
+  name?: string | null;
   cwd: string;
   startedAt: string;
   agent: { name: string } | null;
@@ -103,6 +105,7 @@ function sessionFrom(
   return {
     port,
     id: session.id,
+    name: session.name ?? null,
     cwd: session.cwd,
     startedAt: session.startedAt,
     agentName: session.agent?.name ?? null,

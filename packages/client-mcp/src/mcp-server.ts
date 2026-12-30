@@ -9,7 +9,7 @@ import {
 import type { Bridge } from "./bridge.js";
 import type { CallOutcome } from "./protocol.js";
 
-export const SERVER_INFO = { name: "rawgrid", version: "0.2.1" } as const;
+export const SERVER_INFO = { name: "rawgrid", version: "0.3.0" } as const;
 
 const BUILT_IN_TOOLS = {
   status: "client_status",

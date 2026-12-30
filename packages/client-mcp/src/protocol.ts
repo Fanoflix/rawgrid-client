@@ -6,7 +6,7 @@ import type { SessionHost } from "./host.js";
 export const PROTOCOL = "rawgrid-client-mcp";
 export const PROTOCOL_VERSION = 2;
 
-export const PORT_RANGE = { first: 47821, last: 47830 } as const;
+export const PORT_RANGE = { first: 47821, last: 47850 } as const;
 export const HELLO_PATH = "/hello";
 
 export const DEFAULT_ALLOWED_ORIGINS = [
@@ -38,6 +38,7 @@ export interface AgentInfo {
 
 export interface SessionInfo {
   id: string;
+  name: string | null;
   cwd: string;
   pid: number;
   startedAt: string;

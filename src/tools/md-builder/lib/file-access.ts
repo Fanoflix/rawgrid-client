@@ -13,6 +13,9 @@ interface PickerOptions {
 }
 
 interface PermissionHandle {
+  queryPermission?: (descriptor: {
+    mode: "read" | "readwrite";
+  }) => Promise<"granted" | "denied" | "prompt">;
   requestPermission?: (descriptor: {
     mode: "read" | "readwrite";
   }) => Promise<"granted" | "denied" | "prompt">;
@@ -126,6 +129,15 @@ export async function lastModifiedOf(
   } catch {
     return null;
   }
+}
+
+export async function hasHandlePermission(
+  handle: FileSystemFileHandle,
+  mode: "read" | "readwrite"
+): Promise<boolean> {
+  const permissionHandle = handle as unknown as PermissionHandle;
+  if (!permissionHandle.queryPermission) return true;
+  return (await permissionHandle.queryPermission({ mode })) === "granted";
 }
 
 export async function requestHandlePermission(

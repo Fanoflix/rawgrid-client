@@ -21,7 +21,8 @@ import {
   type SessionInfo,
 } from "./protocol.js";
 import { locateDocument, readImage } from "./files.js";
-import { describeHost } from "./host.js";
+import { chatNameFor } from "./chat-name.js";
+import { ancestorsOf, hostFromAncestry } from "./host.js";
 import { isAllowedHost, isAllowedOrigin } from "./security.js";
 
 export interface BridgeOptions {
@@ -31,6 +32,7 @@ export interface BridgeOptions {
   callTimeoutMs?: number;
   heartbeatMs?: number;
   reconnectGraceMs?: number;
+  readChatName?: (pids: readonly number[]) => string | null;
 }
 
 export interface Bridge {
@@ -108,15 +110,24 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   const callTimeoutMs = options.callTimeoutMs ?? CALL_TIMEOUT_MS;
   const reconnectGraceMs = options.reconnectGraceMs ?? RECONNECT_GRACE_MS;
   const heartbeatMs = options.heartbeatMs ?? HEARTBEAT_MS;
+  const readChatName = options.readChatName ?? chatNameFor;
+  const ancestors = ancestorsOf(process.pid);
+  const ancestorPids = ancestors.map(({ pid }) => pid);
   const session: SessionInfo = {
     id: randomBytes(4).toString("hex"),
+    name: null,
     cwd: options.cwd,
     pid: process.pid,
     startedAt: new Date().toISOString(),
     agent: null,
     lastAgentCallAt: null,
-    host: describeHost(process.pid),
+    host: hostFromAncestry(ancestors.map(({ command }) => command)),
   };
+
+  function currentSession() {
+    session.name = readChatName(ancestorPids);
+    return session;
+  }
 
   const httpServer = createServer((request, response) => {
     const origin = request.headers.origin;
@@ -173,7 +184,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       type: "hello",
       protocol: PROTOCOL,
       version: PROTOCOL_VERSION,
-      session,
+      session: currentSession(),
       isTaken: registered !== null,
     };
   }
@@ -187,9 +198,12 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
   }
 
   function broadcastSession() {
-    sockets.forEach((socket) =>
-      send(socket, { type: "session", session, isTaken: registered !== null })
-    );
+    const message: ServerMessage = {
+      type: "session",
+      session: currentSession(),
+      isTaken: registered !== null,
+    };
+    sockets.forEach((socket) => send(socket, message));
   }
 
   function dropPendingCalls() {

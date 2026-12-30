@@ -101,6 +101,23 @@ export async function deleteAppState(key: string) {
   getChannel()?.postMessage({ key } satisfies AppStateChange);
 }
 
+export async function readAppStateEntries<T>(prefix: string) {
+  const db = await getDb();
+  const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+  const [keys, values] = await Promise.all([
+    db.getAllKeys(APP_STORE, range),
+    db.getAll(APP_STORE, range),
+  ]);
+  return keys.map((key, index) => ({ key: String(key), value: values[index] as T }));
+}
+
+export async function deleteToolStates(suffix: string) {
+  const db = await getDb();
+  const keys = await db.getAllKeys(TOOL_STORE);
+  const matching = keys.filter((key) => String(key).endsWith(suffix));
+  await Promise.all(matching.map((key) => db.delete(TOOL_STORE, key)));
+}
+
 export function subscribeAppState(key: string, listener: () => void) {
   const activeChannel = getChannel();
   if (!activeChannel) return () => undefined;

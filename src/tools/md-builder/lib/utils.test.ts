@@ -8,6 +8,7 @@ import {
   relativeImagePath,
   resolveImageSource,
   sessionHostLabel,
+  sessionLabel,
   timeSince,
 } from "@/tools/md-builder/lib/utils";
 
@@ -31,8 +32,15 @@ describe("agentBriefFor", () => {
 });
 
 describe("agent sessions in the live panel", () => {
-  const session = (id: string, isAgentActive: boolean, hostKind: "terminal" | "background" | "unknown", startedAt: string) => ({
+  const session = (
+    id: string,
+    isAgentActive: boolean,
+    hostKind: "terminal" | "background" | "unknown",
+    startedAt: string,
+    name: string | null = null
+  ) => ({
     id,
+    name,
     isAgentActive,
     hostKind,
     startedAt,
@@ -46,6 +54,21 @@ describe("agent sessions in the live panel", () => {
       session("reviewing", true, "terminal", "2026-10-22T07:00:00Z"),
     ]);
     expect(ordered.map((entry) => entry.id)).toEqual(["reviewing", "new-terminal", "old-terminal", "spare"]);
+  });
+
+  it("keeps a named background chat above unnamed background processes", () => {
+    const ordered = orderSessions([
+      session("spare", false, "background", "2026-10-22T11:00:00Z"),
+      session("named", false, "background", "2026-10-22T08:00:00Z", "review plan"),
+      session("terminal", false, "terminal", "2026-10-22T07:00:00Z"),
+    ]);
+    expect(ordered.map((entry) => entry.id)).toEqual(["named", "terminal", "spare"]);
+  });
+
+  it("shows the chat's own name when it has one", () => {
+    expect(sessionLabel({ name: "review plan", agentName: "claude-code" })).toBe("review plan");
+    expect(sessionLabel({ name: null, agentName: "claude-code" })).toBe("claude-code");
+    expect(sessionLabel({ name: null, agentName: null })).toBe("agent");
   });
 
   it("describes where the agent runs", () => {

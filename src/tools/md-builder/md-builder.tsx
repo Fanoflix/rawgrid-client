@@ -100,6 +100,7 @@ import {
   orderSessions,
   scrollToCenter,
   sessionHostLabel,
+  sessionLabel,
   timeSince,
 } from "@/tools/md-builder/lib/utils";
 
@@ -246,8 +247,7 @@ export function MdBuilderTool() {
                 )}
               />
               <span className="truncate">
-                {live.state.connected?.agentName ??
-                  MD_BUILDER_TEXT.liveUnknownAgent}
+                {live.state.connected && sessionLabel(live.state.connected)}
                 {" · "}
                 {state.agentStatus.text}
               </span>
@@ -261,8 +261,7 @@ export function MdBuilderTool() {
               >
                 <LiveDot isActive={false} />
                 <span className="md-breathing truncate text-orange-500 dark:text-orange-400">
-                  {live.state.connected.agentName ??
-                    MD_BUILDER_TEXT.liveUnknownAgent}
+                  {sessionLabel(live.state.connected)}
                   {" · "}
                   {state.isAgentAway
                     ? MD_BUILDER_TEXT.liveHeaderAway
@@ -1730,7 +1729,7 @@ function LivePanel({
           {MD_BUILDER_TEXT.live}
           {connected &&
             ` · ${hasAgentStarted ? "" : `${MD_BUILDER_TEXT.liveWaitingFor} `}${
-              connected.agentName ?? MD_BUILDER_TEXT.liveUnknownAgent
+              sessionLabel(connected)
             }`}
         </span>
         {connected && <LiveDot isActive={hasAgentStarted} />}
@@ -1782,7 +1781,7 @@ function LivePanel({
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">
                   {MD_BUILDER_TEXT.liveConnectedTo}{" "}
-                  {connected.agentName ?? MD_BUILDER_TEXT.liveUnknownAgent}
+                  {sessionLabel(connected)}
                 </span>
                 {hasAgentStarted ? (
                   <span className="truncate font-mono text-10 text-muted-foreground">
@@ -1865,13 +1864,14 @@ function SessionList({ state, onConnect }: SessionListProps) {
           className={cn(
             "flex items-center gap-2 border border-border p-2",
             session.hostKind === "background" &&
+              !session.name &&
               !session.isAgentActive &&
               "opacity-60",
           )}
         >
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1 truncate">
-              {session.agentName ?? MD_BUILDER_TEXT.liveUnknownAgent}
+              {sessionLabel(session)}
               {!session.isAgentActive && (
                 <Hint label={MD_BUILDER_TEXT.liveIdleHint}>
                   <span className="font-mono text-10 text-muted-foreground">

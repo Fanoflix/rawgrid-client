@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0
+
+### Open markdown files from your computer
+
+- Install rawgrid from Chrome's address bar and it can be the app that opens your `.md` files. Double-click a file in Finder and it opens in md builder, in its own tab named after the file.
+- The tab opens on the list of your agent's chats, so you pick which one works on that file. Connecting asks once for permission to save, and after that every comment and edit goes straight into the file.
+- Each file keeps its own comments, chat and "new" marks. Reloading a tab brings back the same file, and a tab you left with unsaved comments still has them. After you restart Chrome, the first click in a file's tab asks for access to the file again. Choose "allow on every visit" to stop that.
+- To open files as normal tabs instead of separate windows, go to `chrome://apps`, right-click rawgrid and untick "Open in window".
+
+### MD Builder live mode
+
+- The live panel shows each chat's own name, when the agent gives it one, instead of the same agent name on every row. Needs `@rawgrid/client-mcp` 0.3.0.
+- Up to 30 agent sessions can use rawgrid at once, up from 10. Past 10, new chats used to start without rawgrid. Also needs 0.3.0.
+
 ## 1.3.0
 
 ### New tool

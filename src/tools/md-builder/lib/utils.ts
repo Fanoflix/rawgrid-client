@@ -70,6 +70,7 @@ export function agentBriefFor(fileName: string, source: string) {
 }
 
 const HOST_ORDER = { terminal: 0, unknown: 1, background: 2 } as const;
+const NAMED_ORDER = 0;
 const MINUTE_MS = 60_000;
 const TIME_UNITS = [
   { suffix: "d", ms: 24 * 60 * MINUTE_MS },
@@ -78,14 +79,24 @@ const TIME_UNITS = [
 ] as const;
 
 export function orderSessions<
-  T extends { isAgentActive: boolean; hostKind: keyof typeof HOST_ORDER; startedAt: string },
+  T extends {
+    name: string | null;
+    isAgentActive: boolean;
+    hostKind: keyof typeof HOST_ORDER;
+    startedAt: string;
+  },
 >(sessions: readonly T[]) {
+  const orderOf = (session: T) => (session.name ? NAMED_ORDER : HOST_ORDER[session.hostKind]);
   return [...sessions].sort(
     (first, second) =>
       Number(second.isAgentActive) - Number(first.isAgentActive) ||
-      HOST_ORDER[first.hostKind] - HOST_ORDER[second.hostKind] ||
+      orderOf(first) - orderOf(second) ||
       second.startedAt.localeCompare(first.startedAt)
   );
+}
+
+export function sessionLabel(session: { name: string | null; agentName: string | null }) {
+  return session.name ?? session.agentName ?? MD_BUILDER_TEXT.liveUnknownAgent;
 }
 
 export function timeSince(iso: string, now: number) {

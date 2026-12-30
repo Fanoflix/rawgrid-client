@@ -94,7 +94,7 @@ async function connectedAgent(bridge: Bridge) {
 function getHello(port: number, origin: string) {
   return new Promise<{ status: number; body: string; allowOrigin: string | undefined }>((resolve, reject) => {
     get(
-      { host: "127.0.0.1", port, path: "/hello", headers: { origin } },
+      { host: "127.0.0.1", port, path: "/hello", headers: { origin }, agent: false },
       (response) => {
         let body = "";
         response.on("data", (chunk) => (body += chunk));
@@ -124,6 +124,23 @@ describe("bridge", () => {
     const refused = await getHello(bridge.port, "https://evil.example");
     expect(refused.status).toBe(403);
     expect(refused.allowOrigin).toBeUndefined();
+  });
+
+  it("reports the chat's current name on every hello", async () => {
+    let name: string | null = null;
+    const bridge = await startBridge({
+      ports: { first: 47900, last: 47960 },
+      allowedOrigins: [ORIGIN],
+      cwd: "/tmp/project",
+      readChatName: () => name,
+    });
+    openBridges.push(bridge);
+    const nameNow = async () =>
+      (JSON.parse((await getHello(bridge.port, ORIGIN)).body) as { session: { name: string | null } })
+        .session.name;
+    expect(await nameNow()).toBeNull();
+    name = "review plan";
+    expect(await nameNow()).toBe("review plan");
   });
 
   it("greets a tab from an allowed origin with the session", async () => {
