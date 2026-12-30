@@ -1,16 +1,16 @@
 import type { ComponentType } from "react";
 import {
-  Binary,
+  ArrowRightLeft,
   Braces,
-  Clock,
+  Calendar,
   Diff,
-  FileJson,
-  Hourglass,
-  KeyRound,
-  MessageSquareText,
-  Palette,
+  Droplet,
+  Key,
+  MessageSquare,
   Play,
-  StickyNote,
+  Search,
+  StretchHorizontal,
+  Timer,
   Youtube,
   type LucideIcon,
 } from "lucide-react";
@@ -49,17 +49,17 @@ export interface ToolEntry extends ToolCopy {
 }
 
 export const TOOL_REGISTRY: Record<ToolId, ToolEntry> = {
-  "unix-timestamp": { ...TOOL_COPY["unix-timestamp"], component: UnixTimestampTool, icon: Clock },
-  timer: { ...TOOL_COPY.timer, component: TimerTool, icon: Hourglass },
-  "jwt-decoder": { ...TOOL_COPY["jwt-decoder"], component: JwtDecoderTool, icon: KeyRound },
-  "color-picker": { ...TOOL_COPY["color-picker"], component: ColorPickerTool, icon: Palette },
+  "unix-timestamp": { ...TOOL_COPY["unix-timestamp"], component: UnixTimestampTool, icon: Calendar },
+  timer: { ...TOOL_COPY.timer, component: TimerTool, icon: Timer },
+  "jwt-decoder": { ...TOOL_COPY["jwt-decoder"], component: JwtDecoderTool, icon: Key },
+  "color-picker": { ...TOOL_COPY["color-picker"], component: ColorPickerTool, icon: Droplet },
   "video-player": { ...TOOL_COPY["video-player"], component: VideoPlayerTool, icon: Play },
   "youtube-player": { ...TOOL_COPY["youtube-player"], component: YouTubePlayerTool, icon: Youtube },
-  "stacked-textareas": { ...TOOL_COPY["stacked-textareas"], component: StackedTextareasTool, icon: StickyNote },
-  "json-search": { ...TOOL_COPY["json-search"], component: JsonSearchTool, icon: FileJson },
-  base64: { ...TOOL_COPY.base64, component: Base64Tool, icon: Binary },
+  "stacked-textareas": { ...TOOL_COPY["stacked-textareas"], component: StackedTextareasTool, icon: StretchHorizontal },
+  "json-search": { ...TOOL_COPY["json-search"], component: JsonSearchTool, icon: Search },
+  base64: { ...TOOL_COPY.base64, component: Base64Tool, icon: ArrowRightLeft },
   "json-prettify": { ...TOOL_COPY["json-prettify"], component: JsonPrettifyTool, icon: Braces },
-  "md-builder": { ...TOOL_COPY["md-builder"], component: MdBuilderTool, icon: MessageSquareText },
+  "md-builder": { ...TOOL_COPY["md-builder"], component: MdBuilderTool, icon: MessageSquare },
   differ: { ...TOOL_COPY.differ, component: DifferTool, icon: Diff },
 };
 

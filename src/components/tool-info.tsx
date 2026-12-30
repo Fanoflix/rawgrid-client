@@ -24,7 +24,7 @@ export function ToolInfo({ toolId }: ToolInfoProps) {
         type="button"
         className={cn(
           buttonVariants({ variant: "ghost", size: "icon-xs" }),
-          "size-5 text-muted-foreground opacity-70 hover:opacity-100"
+          "text-muted-foreground opacity-70 hover:opacity-100"
         )}
         aria-label={COMMON_COPY.helpFor(name)}
         delay={0}

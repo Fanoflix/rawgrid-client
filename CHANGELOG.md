@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.1
+
+### UX
+
+- Every icon in Rawgrid is now the same size, 18px with 1.5px lines. Before, they ranged from 9px to 16px depending on where they were, so the settings, GitHub, pencil, expand, Live, Save and Copy icons all looked faint and mismatched. In a narrow MD Builder tile, button labels hide a little earlier to make room.
+- Every tool has a simpler icon where the old one was too detailed to read when small. Unix Timestamp is a calendar, Timer a stopwatch, Color Picker a droplet, JSON Search a magnifier, Base64 two arrows, Stacked Textareas two boxes, MD Builder an empty speech bubble, and JWT Decoder a plainer key. The landing page uses the same ones, and the GitHub icon now matches the rest instead of being a separate image.
+
 ## 1.8.0
 
 ### UX

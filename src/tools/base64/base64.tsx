@@ -31,7 +31,7 @@ export function Base64Tool() {
             role="status"
             className="flex min-w-0 items-center gap-1 text-10 text-muted-foreground"
           >
-            <TriangleAlert className="size-3 shrink-0 text-destructive" />
+            <TriangleAlert className="shrink-0 text-destructive" />
             <span className="truncate">{BASE64_COPY.outOfSync}</span>
           </span>
         )}
@@ -49,7 +49,7 @@ export function Base64Tool() {
           error={state.encodedError}
           fontSize={state.fontSize}
           actionLabel={BASE64_COPY.decode}
-          actionIcon={<ArrowRight className="size-3" />}
+          actionIcon={<ArrowRight />}
           onAction={() => decode()}
           copyLabel={BASE64_COPY.copyEncoded}
           isInSync={state.isInSync}
@@ -62,7 +62,7 @@ export function Base64Tool() {
           error={state.decodedError}
           fontSize={state.fontSize}
           actionLabel={BASE64_COPY.encode}
-          actionIcon={<ArrowLeft className="size-3" />}
+          actionIcon={<ArrowLeft />}
           onAction={() => encode()}
           copyLabel={BASE64_COPY.copyDecoded}
           isInSync={state.isInSync}

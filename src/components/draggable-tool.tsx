@@ -83,7 +83,7 @@ export function DraggableTool({
         >
           {!isAnyToolDragging && (
             <span className="flex items-center gap-1 rounded-md bg-background px-2 py-1 text-foreground text-xs opacity-0 shadow-md transition-opacity select-none group-hover/drag:opacity-100">
-              <GripVertical className="size-4" />
+              <GripVertical />
               {SHELL_COPY.dragToMove}
             </span>
           )}

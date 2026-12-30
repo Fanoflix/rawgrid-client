@@ -60,7 +60,7 @@ export function ToolHeader({
         isEditMode ? "pr-16" : "pr-0.5"
       )}
     >
-      <Icon className="mr-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
+      <Icon className="mr-0.5 shrink-0" />
       <h2 className="truncate font-semibold">{name}</h2>
       {!isEditMode && <ToolInfo toolId={toolId} />}
       {!isEditMode && (

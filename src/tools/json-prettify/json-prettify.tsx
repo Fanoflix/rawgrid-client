@@ -191,7 +191,7 @@ function JsonPane({
             onClick={() => editorRef.current?.foldAll()}
             aria-label={JSON_EDITOR_COPY.foldAllIn(label)}
           >
-            <ChevronsDownUp className="size-3" />
+            <ChevronsDownUp />
           </Button>
         </Hint>
         <Hint label={JSON_EDITOR_COPY.unfoldAll}>
@@ -202,7 +202,7 @@ function JsonPane({
             onClick={() => editorRef.current?.unfoldAll()}
             aria-label={JSON_EDITOR_COPY.unfoldAllIn(label)}
           >
-            <ChevronsUpDown className="size-3" />
+            <ChevronsUpDown />
           </Button>
         </Hint>
         <Button
@@ -212,7 +212,7 @@ function JsonPane({
           onClick={() => editorRef.current?.clear()}
           aria-label={clearLabel}
         >
-          <X className="size-3" />
+          <X />
         </Button>
       </PanelHeader>
 

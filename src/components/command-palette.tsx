@@ -293,7 +293,7 @@ export function CommandPalette({
           /* search mode */
           <div className="flex flex-col">
             <div className="flex items-center gap-2 border-b px-3 py-2">
-              <Search className="size-3.5 shrink-0 text-muted-foreground" />
+              <Search className="shrink-0 text-muted-foreground" />
               <input
                 ref={inputRef}
                 value={query}

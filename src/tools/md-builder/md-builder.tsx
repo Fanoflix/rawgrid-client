@@ -181,6 +181,10 @@ export function MdBuilderTool() {
       ? COMMON_COPY.save
       : MD_BUILDER_COPY.saveAs;
 
+  const actionLabelClass = live.state.connected
+    ? "@max-2xl:sr-only"
+    : "@max-xl:sr-only";
+
   return (
     <div
       className="relative flex h-full w-full flex-col gap-0 overflow-hidden"
@@ -208,7 +212,7 @@ export function MdBuilderTool() {
             >
               <span className="flex min-w-0 cursor-default items-center gap-1">
                 <span className="truncate">{state.name}</span>
-                <Info className="size-2.5 shrink-0" />
+                <Info className="shrink-0" />
               </span>
             </Hint>
             {state.isDirty && (
@@ -319,7 +323,7 @@ export function MdBuilderTool() {
                   size="xs"
                   disabled={!state.canSave}
                   onClick={() => void save()}
-                  className="min-w-0 shrink"
+                  className={cn(!live.state.connected && "min-w-0 shrink")}
                 />
               }
             >
@@ -327,7 +331,7 @@ export function MdBuilderTool() {
               <span
                 className={cn(
                   "truncate",
-                  live.state.connected && "@max-lg:sr-only",
+                  live.state.connected && actionLabelClass,
                 )}
               >
                 {saveLabel}
@@ -349,7 +353,7 @@ export function MdBuilderTool() {
               )}
             >
               <Copy />
-              <span className="@max-lg:sr-only">
+              <span className={actionLabelClass}>
                 {MD_BUILDER_COPY.copyAsMarkdown}
               </span>
               {state.isCopied && <Check />}
@@ -363,7 +367,7 @@ export function MdBuilderTool() {
               onClick={uploadFile}
             >
               <Upload />
-              <span className="@max-lg:sr-only">{MD_BUILDER_COPY.upload}</span>
+              <span className={actionLabelClass}>{MD_BUILDER_COPY.upload}</span>
             </Button>
           </Hint>
           <DocumentThemeMenu
@@ -1394,7 +1398,7 @@ function CommentMinimap({
         aria-label={MD_BUILDER_COPY.expandComments}
         className="flex h-7 shrink-0 cursor-pointer items-center justify-center border-b border-border text-muted-foreground hover:bg-muted hover:text-foreground"
       >
-        <ChevronLeft className="size-3" />
+        <ChevronLeft />
       </button>
       <div
         ref={trackRef}

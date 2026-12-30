@@ -26,7 +26,7 @@ import {
 const FULL_PARSE_TIMEOUT_MS = 1000;
 
 const CHEVRON_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  '<svg class="lucide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 function containersOf(state: EditorState) {
   const tree = ensureSyntaxTree(state, state.doc.length, FULL_PARSE_TIMEOUT_MS) ?? syntaxTree(state);
@@ -102,14 +102,10 @@ const foldTheme = EditorView.theme({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    width: "1em",
+    width: "var(--icon-size)",
     height: "1.2em",
     opacity: "0",
     transition: "opacity 120ms ease-out, color 120ms ease-out",
-  },
-  ".cm-json-fold-marker svg": {
-    width: "0.85em",
-    height: "0.85em",
   },
   "&:hover .cm-json-fold-marker": { opacity: "0.7" },
   ".cm-json-fold-marker-closed, &:hover .cm-json-fold-marker-closed": { opacity: "1" },
