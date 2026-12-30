@@ -1,0 +1,337 @@
+[data-md-theme] {
+  --doc-bg: light-dark(#ffffff, #121212);
+  --doc-text: light-dark(#18181b, #fafafa);
+  --doc-heading: var(--doc-text);
+  --doc-muted: light-dark(#62626c, #a1a1aa);
+  --doc-link: light-dark(
+    oklch(from var(--primary) min(l, 0.55) c h),
+    oklch(from var(--primary) max(l, 0.7) c h)
+  );
+  --doc-border: light-dark(#dedee2, #37373b);
+  --doc-fill: light-dark(#f4f4f5, #27272a);
+  --doc-code: var(--doc-text);
+  --doc-quote: var(--doc-border);
+  --doc-quote-fill: transparent;
+  --doc-quote-width: 2px;
+  --doc-quote-style: normal;
+  --doc-font: inherit;
+  --doc-heading-font: var(--doc-font);
+  --doc-heading-weight: 600;
+  --doc-weight: inherit;
+  --doc-mono: var(--font-code);
+  --doc-line-height: 1.6;
+  --doc-radius: 0px;
+  --doc-heading-rule: 1px;
+}
+
+[data-md-theme][data-md-scheme="light"] {
+  color-scheme: light;
+}
+
+[data-md-theme][data-md-scheme="dark"] {
+  color-scheme: dark;
+}
+
+[data-md-theme="rawgrid"][data-md-scheme="auto"] {
+  --doc-bg: transparent;
+  --doc-text: var(--foreground);
+  --doc-link: var(--primary);
+  --doc-muted: var(--muted-foreground);
+  --doc-border: var(--border);
+  --doc-fill: color-mix(in oklab, var(--accent) 70%, transparent);
+}
+
+[data-md-theme="github"] {
+  --doc-bg: light-dark(#ffffff, #0d1117);
+  --doc-text: light-dark(#1f2328, #e6edf3);
+  --doc-muted: light-dark(#59636e, #9198a1);
+  --doc-link: light-dark(#0969da, #4493f8);
+  --doc-border: light-dark(#d1d9e0, #3d444d);
+  --doc-fill: light-dark(#f3f5f8, #1a212a);
+  --doc-quote-width: 4px;
+  --doc-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --doc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --doc-line-height: 1.5;
+  --doc-radius: 6px;
+}
+
+[data-md-theme="latex"] {
+  --doc-bg: light-dark(#fbfbf9, #1b1818);
+  --doc-text: light-dark(#1b1818, #e4e0da);
+  --doc-muted: light-dark(#5e5955, #aaa39b);
+  --doc-link: light-dark(#a11212, #ff8a80);
+  --doc-border: light-dark(#a9a5a0, #6b6560);
+  --doc-fill: light-dark(#f0efea, #2a2625);
+  --doc-font: "Latin Modern Roman", "CMU Serif", "STIX Two Text", Georgia, Cambria, "Times New Roman", serif;
+  --doc-heading-weight: 700;
+  --doc-line-height: 1.7;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-theme="writ"] {
+  --doc-bg: light-dark(#ffffff, #191919);
+  --doc-text: light-dark(#222222, #d9d9d9);
+  --doc-heading: light-dark(#111111, #f2f2f2);
+  --doc-muted: light-dark(#5c5c5c, #a3a3a3);
+  --doc-link: light-dark(#0000d6, #9db8ff);
+  --doc-border: light-dark(#dbdbdb, #404040);
+  --doc-fill: light-dark(#f2f2f2, #272727);
+  --doc-font: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --doc-mono: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  --doc-heading-weight: 400;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-theme="sakura"] {
+  --doc-bg: light-dark(#f9f9f9, #120c0e);
+  --doc-text: light-dark(#4a4a4a, #d9d8dc);
+  --doc-muted: light-dark(#666666, #a99fa3);
+  --doc-link: light-dark(#23707e, #eb99a1);
+  --doc-border: light-dark(#d8d8d8, #4d4246);
+  --doc-fill: light-dark(#eeeeee, #2b2326);
+  --doc-quote: var(--doc-link);
+  --doc-quote-fill: var(--doc-fill);
+  --doc-quote-width: 5px;
+  --doc-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --doc-heading-weight: 700;
+  --doc-line-height: 1.618;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-theme="water"] {
+  --doc-bg: light-dark(#ffffff, #202b38);
+  --doc-text: light-dark(#363636, #dbdbdb);
+  --doc-heading: light-dark(#000000, #ffffff);
+  --doc-muted: light-dark(#666666, #a9b1ba);
+  --doc-link: light-dark(#0069ba, #5cb8ff);
+  --doc-border: light-dark(#dbdbdb, #46586b);
+  --doc-fill: light-dark(#efefef, #161f27);
+  --doc-quote: light-dark(#4fb5d0, #0096bf);
+  --doc-quote-width: 4px;
+  --doc-quote-style: italic;
+  --doc-font: system-ui, -apple-system, "Segoe UI", Roboto, Oxygen, Ubuntu, "Helvetica Neue", sans-serif;
+  --doc-heading-weight: 700;
+  --doc-line-height: 1.5;
+  --doc-radius: 6px;
+}
+
+[data-md-theme="simple"] {
+  --doc-bg: light-dark(#ffffff, #212121);
+  --doc-text: light-dark(#212121, #dcdcdc);
+  --doc-muted: light-dark(#585858, #ababab);
+  --doc-link: light-dark(#0d47a1, #ffb300);
+  --doc-border: light-dark(#d8dae1, #555555);
+  --doc-fill: light-dark(#f5f7ff, #2e2e2e);
+  --doc-code: light-dark(#c2185b, #f48fb1);
+  --doc-quote: var(--doc-link);
+  --doc-quote-width: 5px;
+  --doc-quote-style: italic;
+  --doc-font: "Avenir Next", Avenir, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --doc-heading-weight: 700;
+  --doc-radius: 5px;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-theme="modest"] {
+  --doc-bg: light-dark(#ffffff, #1c1e20);
+  --doc-text: light-dark(#444444, #c9cdd1);
+  --doc-heading: light-dark(#2b2b2b, #eef0f2);
+  --doc-muted: light-dark(#6a6a6a, #9ba1a7);
+  --doc-link: light-dark(#2272a8, #6db9ea);
+  --doc-border: light-dark(#e2e2e2, #3d4145);
+  --doc-fill: light-dark(#f5f5f5, #292c2f);
+  --doc-quote: var(--doc-fill);
+  --doc-quote-width: 8px;
+  --doc-font: Arimo, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --doc-heading-font: "Open Sans Condensed", "Avenir Next Condensed", "Helvetica Neue", sans-serif;
+  --doc-heading-weight: 500;
+  --doc-weight: 300;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-theme="almond"] {
+  --doc-bg: light-dark(#ffffff, #1d2227);
+  --doc-text: light-dark(#212121, #d8dadc);
+  --doc-heading: light-dark(#336699, #9cc3ea);
+  --doc-muted: light-dark(#5b6670, #a0abb5);
+  --doc-link: light-dark(#336699, #9cc3ea);
+  --doc-border: light-dark(#c9d6e4, #3f4d5a);
+  --doc-fill: light-dark(#edf2f8, #28323b);
+  --doc-quote: var(--doc-link);
+  --doc-quote-fill: var(--doc-fill);
+  --doc-quote-width: 4px;
+  --doc-font: Helvetica, Arial, sans-serif;
+  --doc-heading-weight: 700;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-theme="retro"] {
+  --doc-bg: light-dark(#f7f1dd, #222222);
+  --doc-text: light-dark(#33302a, #fafafa);
+  --doc-muted: light-dark(#6a6352, #b0b0b0);
+  --doc-link: light-dark(#1a6b32, #01ff70);
+  --doc-border: light-dark(#cdc3a3, #555555);
+  --doc-fill: light-dark(#ebe2c5, #333333);
+  --doc-quote: var(--doc-link);
+  --doc-quote-width: 3px;
+  --doc-font: "Courier New", Courier, monospace;
+  --doc-mono: Menlo, Monaco, "Courier New", monospace;
+  --doc-heading-weight: 700;
+  --doc-line-height: 1.5;
+  --doc-heading-rule: 0px;
+}
+
+[data-md-width="narrow"] {
+  --doc-width: 640px;
+}
+
+[data-md-width="medium"] {
+  --doc-width: 820px;
+}
+
+[data-md-width="wide"] {
+  --doc-width: 1120px;
+}
+
+[data-md-width="full"] {
+  --doc-width: none;
+}
+
+.md-canvas {
+  background-color: var(--doc-bg);
+  scrollbar-color: color-mix(in oklab, var(--doc-muted) 45%, transparent) transparent;
+}
+
+.md-swatch {
+  display: inline-flex;
+  width: 2rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--doc-border);
+  background-color: var(--doc-bg);
+  color: var(--doc-link) !important;
+  font-family: var(--doc-heading-font);
+  font-weight: var(--doc-heading-weight);
+}
+
+.md-doc.md-page {
+  max-width: var(--doc-width);
+  margin-inline: auto;
+  color: var(--doc-text);
+  font-family: var(--doc-font);
+  font-weight: var(--doc-weight);
+  line-height: var(--doc-line-height);
+}
+
+.md-doc.md-page :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--doc-heading);
+  font-family: var(--doc-heading-font);
+  font-weight: var(--doc-heading-weight);
+}
+
+.md-doc.md-page :is(h1, h2) {
+  border-bottom: var(--doc-heading-rule) solid var(--doc-border);
+}
+
+.md-doc.md-page :is(strong, b, th) {
+  font-weight: 700;
+}
+
+.md-doc.md-page a {
+  color: var(--doc-link);
+}
+
+.md-doc.md-page blockquote {
+  border-left: var(--doc-quote-width) solid var(--doc-quote);
+  background-color: var(--doc-quote-fill);
+  color: var(--doc-muted);
+  font-style: var(--doc-quote-style);
+}
+
+.md-doc.md-page hr {
+  border-top-color: var(--doc-border);
+}
+
+.md-doc.md-page :is(code, pre) {
+  border-radius: var(--doc-radius);
+  background-color: var(--doc-fill);
+  color: var(--doc-code);
+  font-family: var(--doc-mono);
+  font-weight: 400;
+}
+
+.md-doc.md-page pre {
+  color: var(--doc-text);
+}
+
+.md-doc.md-page pre code {
+  background: none;
+  color: inherit;
+}
+
+.md-doc.md-page :is(th, td) {
+  border-color: var(--doc-border);
+}
+
+.md-doc.md-page th {
+  background-color: var(--doc-fill);
+}
+
+.md-doc.md-page .md-img {
+  color: var(--doc-muted);
+}
+
+.md-doc.md-page .md-image {
+  border-color: var(--doc-border);
+}
+
+[data-md-theme="github"] .md-page tr:nth-child(even) td {
+  background-color: var(--doc-fill);
+}
+
+[data-md-theme="latex"] .md-page h1 {
+  text-align: center;
+  font-size: 2em;
+  font-weight: 400;
+}
+
+[data-md-theme="latex"] .md-page > p {
+  text-align: justify;
+  hyphens: auto;
+}
+
+[data-md-theme="latex"] .md-page table {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  border-block: 2px solid var(--doc-text);
+}
+
+[data-md-theme="latex"] .md-page :is(th, td) {
+  border: 0;
+  background: none;
+}
+
+[data-md-theme="latex"] .md-page th {
+  border-bottom: 1px solid var(--doc-text);
+}
+
+[data-md-theme="writ"] .md-page h1 {
+  font-size: 2em;
+}
+
+[data-md-theme="modest"] .md-page h1 {
+  text-align: center;
+  font-size: 2.2em;
+}
+
+[data-md-theme="almond"] .md-page th {
+  background-color: light-dark(#336699, #35566f);
+  color: #ffffff;
+}
+
+[data-md-theme="retro"] .md-page h1 {
+  font-size: 1.9em;
+}

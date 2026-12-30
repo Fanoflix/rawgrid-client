@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.6.0
+
+### UX
+
+- The dark background is now `#121212`. A dark background you picked before is replaced with it once, the first time you open this version. You can pick your own again in the settings. Your other colors, fonts and layout stay as they are.
+- The grid has depth. Tools sit on a darker page with thin gaps between them. The one under your cursor, or the one you are typing in, lifts up with a brighter surface and a shadow, and the others settle back slightly. The change is instant.
+- Every tool has a name bar with its icon, name, help and a focus button. Drag a tool by its bar to swap it with another one, without turning on "Edit spaces".
+- Focus mode lists the other tools on the left instead of in tabs along the top. Each one shows a live value, such as the time left on the timer, "3 comments" or "+5 −4". Hidden tools are in the list too.
+- Where two gaps meet, you can drag in both directions at once. The spot is centered on the crossing, is 24px wide, and shows a red cross when you hover over it.
+- In focus mode, MD Builder shows the document in a centered column with larger text.
+- MD Builder has document themes. The new Theme dropdown offers ten looks (Simple, Rawgrid, GitHub, LaTeX, Writ, Sakura, Water, Modest, Almond and Retro), four page widths, and light or dark colors for the document alone. Documents now open in Simple; pick Rawgrid to get the previous look back. Your choice is saved for every document, and only changes how the document looks here, not the file.
+- Toolbar buttons are quieter. They have no borders until you use the tool, and MD Builder's Copy and Upload buttons turn into icons when the tool is narrow.
+- The timer is rebuilt. The time is one large display that grows with the space, followed by the presets and one wide Start button. While it runs you see when it ends and can add 1 or 5 minutes.
+- The timer works from the keyboard. Tab goes through every control in order and always shows where you are. Type two digits to move to the next field, use the arrow keys to change a value, or paste a time such as `25:00`. Enter or Space starts and pauses, `R` resets, and `+` adds a minute.
+- The top row of the default layout is a little taller, so Unix Timestamp and Timer fit on a laptop screen. Layouts you have already changed stay as they are.
+
+### Fixes
+
+- Starting the timer from the keyboard no longer loses your place on the page.
+- Focus mode no longer covers the top bar when you resize the window after resetting the layout.
+
 ## 1.5.1
 
 ### Text and capitalization

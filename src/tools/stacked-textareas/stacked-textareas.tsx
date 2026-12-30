@@ -12,6 +12,7 @@ import { useStackedTextareasWithCommands as useStackedTextareas } from "@/tools/
 export function StackedTextareasTool() {
   const {
     entries,
+    noteCount,
     canRemove,
     getEntryChangeHandler,
     getEntryRemoveHandler,
@@ -41,11 +42,9 @@ export function StackedTextareasTool() {
       [
         formattedNow,
         timeZone,
-        STACKED_TEXTAREAS_COPY.noteCount(
-          entries.map((entry) => entry.trim()).filter(Boolean).length
-        ),
+        STACKED_TEXTAREAS_COPY.noteCount(noteCount),
       ].join(" | "),
-    [entries, formattedNow, timeZone]
+    [noteCount, formattedNow, timeZone]
   );
 
   return (

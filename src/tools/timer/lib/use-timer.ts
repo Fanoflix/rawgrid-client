@@ -1,8 +1,11 @@
-import type { ChangeEvent, KeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useToolState } from "@/lib/use-tool-state";
-import { TIMER_CONFIG, type TimerInput } from "@/tools/timer/lib/constants";
+import {
+  TIMER_CONFIG,
+  type TimePart,
+  type TimerInput,
+} from "@/tools/timer/lib/constants";
 import {
   DEFAULT_TIMER_SOUND,
   isTimerSoundId,
@@ -143,7 +146,12 @@ export function useTimer() {
   useEffect(() => {
     soundIdRef.current = soundId;
   }, [soundId]);
+  const [endTime, setEndTimeState] = useState<number | null>(null);
   const endTimeRef = useRef<number | null>(null);
+  const setEndTime = useCallback((value: number | null) => {
+    endTimeRef.current = value;
+    setEndTimeState(value);
+  }, []);
   const intervalRef = useRef<number | null>(null);
 
   const clearIntervalRef = useCallback(() => {
@@ -158,7 +166,7 @@ export function useTimer() {
   const finish = useCallback(() => {
     const endTime = endTimeRef.current;
     clearIntervalRef();
-    endTimeRef.current = null;
+    setEndTime(null);
     setRemainingMs(0);
     setTotalMs(0);
     setStatus("idle");
@@ -168,7 +176,7 @@ export function useTimer() {
     void claimAlarm(endTime).then((isClaimedByThisTab) => {
       if (isClaimedByThisTab) playTimerSound(soundIdRef.current);
     });
-  }, [clearIntervalRef]);
+  }, [clearIntervalRef, setEndTime]);
 
   const tick = useCallback(() => {
     if (!endTimeRef.current) return;
@@ -187,7 +195,7 @@ export function useTimer() {
 
   const applyRestoredTimer = useCallback(
     (restored: RestoredTimer) => {
-      endTimeRef.current = restored.endTime;
+      setEndTime(restored.endTime);
       setRemainingMs(restored.remainingMs);
       setTotalMs(restored.totalMs);
       setStatus(restored.status);
@@ -195,25 +203,25 @@ export function useTimer() {
       if (restored.endTime === null) clearIntervalRef();
       else startInterval();
     },
-    [clearIntervalRef, startInterval]
+    [clearIntervalRef, setEndTime, startInterval]
   );
 
-  function handleInputChange(part: keyof TimerInput) {
-    return function onChange(event: ChangeEvent<HTMLInputElement>) {
-      const nextValue =
-        part === "hours"
-          ? sanitizeHoursPart(event.target.value)
-          : sanitizeTwoDigitPart(event.target.value);
+  const setPart = useCallback(
+    (part: TimePart, digits: string) => {
+      const value =
+        part === "hours" ? sanitizeHoursPart(digits) : sanitizeTwoDigitPart(digits);
       setJustFinished(false);
-      setInput((current) => ({ ...current, [part]: nextValue }));
-    };
-  }
+      setInput((current) => ({ ...current, [part]: value }));
+    },
+    [setInput]
+  );
 
-  // Blur normalizes the whole duration so typing "90" into minutes settles as
-  // 01:30:00 rather than an impossible-looking 00:90:00.
-  function handleInputBlur() {
-    setInput((current) => formatDurationParts(parseDurationParts(current)));
-  }
+  // Settles typed values, so "90" minutes becomes 01:30:00 instead of an
+  // impossible-looking 00:90:00.
+  const settleInput = useCallback(
+    () => setInput((current) => formatDurationParts(parseDurationParts(current))),
+    [setInput]
+  );
 
   const handlePlay = useCallback(() => {
     if (status === "running") return;
@@ -224,57 +232,73 @@ export function useTimer() {
 
     const endTime = Date.now() + nextDuration;
     const nextTotalMs = status === "paused" ? totalMs : nextDuration;
-    endTimeRef.current = endTime;
+    setEndTime(endTime);
     setRemainingMs(nextDuration);
     setTotalMs(nextTotalMs);
     setStatus("running");
     writeTimerRun({ status: "running", endTime, totalMs: nextTotalMs });
     setJustFinished(false);
     startInterval();
-  }, [input, remainingMs, startInterval, status, totalMs]);
+  }, [input, remainingMs, setEndTime, startInterval, status, totalMs]);
 
   const handlePause = useCallback(() => {
     if (status !== "running" || endTimeRef.current === null) return;
     const pausedRemainingMs = Math.max(0, endTimeRef.current - Date.now());
     clearIntervalRef();
-    endTimeRef.current = null;
+    setEndTime(null);
     setRemainingMs(pausedRemainingMs);
     setStatus("paused");
     writeTimerRun({ status: "paused", remainingMs: pausedRemainingMs, totalMs });
-  }, [clearIntervalRef, status, totalMs]);
+  }, [clearIntervalRef, setEndTime, status, totalMs]);
 
   const handleStop = useCallback(() => {
     clearIntervalRef();
-    endTimeRef.current = null;
+    setEndTime(null);
     setRemainingMs(0);
     setTotalMs(0);
     setStatus("idle");
     setJustFinished(false);
     writeTimerRun(null);
-  }, [clearIntervalRef]);
+  }, [clearIntervalRef, setEndTime]);
 
   const handleToggle = useCallback(() => {
     if (status === "running") handlePause();
     else handlePlay();
   }, [handlePause, handlePlay, status]);
 
-  function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      event.currentTarget.blur();
-      handlePlay();
-      return;
-    }
-
-    // Arrow keys nudge the focused part, the way a native stepper would.
-    const direction = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
-    if (direction === 0) return;
-    event.preventDefault();
-    const part = event.currentTarget.dataset.part as keyof TimerInput;
-    const step = part === "hours" ? 3600 : part === "minutes" ? 60 : 1;
-    const next = parseDurationParts(input) + direction * step * 1000;
-    setJustFinished(false);
-    setInput(formatDurationParts(Math.max(0, next)));
-  }
+  const addTime = useCallback(
+    (ms: number) => {
+      setJustFinished(false);
+      if (status === "idle") {
+        setInput((current) =>
+          formatDurationParts(Math.max(0, parseDurationParts(current) + ms))
+        );
+        return;
+      }
+      const extendedTotalMs = totalMs + ms;
+      setTotalMs(extendedTotalMs);
+      if (status === "paused") {
+        const extendedRemainingMs = remainingMs + ms;
+        setRemainingMs(extendedRemainingMs);
+        writeTimerRun({
+          status: "paused",
+          remainingMs: extendedRemainingMs,
+          totalMs: extendedTotalMs,
+        });
+        return;
+      }
+      if (endTimeRef.current === null) return;
+      const extendedEndTime = endTimeRef.current + ms;
+      setEndTime(extendedEndTime);
+      setRemainingMs(extendedEndTime - Date.now());
+      writeTimerRun({
+        status: "running",
+        endTime: extendedEndTime,
+        totalMs: extendedTotalMs,
+      });
+    },
+    [remainingMs, setEndTime, setInput, status, totalMs]
+  );
 
   useEffect(() => {
     if (endTimeRef.current !== null) startInterval();
@@ -357,9 +381,11 @@ export function useTimer() {
       status === "idle" || !totalMs ? 100 : (remainingMs / totalMs) * 100,
     isUrgent: status === "running" && remainingMs <= TIMER_CONFIG.urgentBelowMs,
     canStart: status === "paused" ? remainingMs > 0 : inputMs > 0,
-    handleInputChange,
-    handleInputBlur,
-    handleInputKeyDown,
+    inputMs,
+    endTime,
+    setPart,
+    settleInput,
+    addTime,
     handlePlay,
     handlePause,
     handleStop,

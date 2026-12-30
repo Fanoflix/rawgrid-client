@@ -4,15 +4,11 @@ import { Pencil, RotateCcw } from "lucide-react";
 import { CommandPaletteTrigger } from "@/components/command-palette-trigger";
 import { FocusIcon } from "@/components/focus-icon";
 import { HiddenSpacesMenu } from "@/components/hidden-spaces-menu";
+import { Hint } from "@/components/hint";
 import { Kbd } from "@/components/kbd";
 import { SettingsPopover } from "@/components/settings-popover";
 import { ThemeToggle } from "@/components/theme-toggle";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { Button, buttonVariants } from "./ui/button";
+import { Button } from "@/components/ui/button";
 import { BRAND_COPY } from "@/copy/brand";
 import { COMMON_COPY } from "@/copy/common";
 import { SHELL_COPY } from "@/copy/shell";
@@ -120,13 +116,13 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
           href={LINKS.author}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary tracking-[0.05rem]"
+          className="tracking-[0.05rem] hover:text-primary"
         >
           {BRAND_COPY.authorSite}
         </a>
         <Button
           size="xs"
-          variant="outline"
+          variant="ghost"
           nativeButton={false}
           className="ml-1.5"
           render={
@@ -144,7 +140,7 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
             className="size-3 invert dark:invert-0"
           />
         </Button>
-        {hint && hoveredTool && (
+        {hint && hoveredTool && !isFocused && (
           <span
             key={hint.toolId}
             aria-live="polite"
@@ -154,7 +150,6 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
             )}
           >
             <span className="text-muted-foreground/40">/</span>
-            <span className="truncate">{hoveredTool.name}</span>
             <span className="truncate text-muted-foreground">
               {hoveredTool.summary}
             </span>
@@ -172,45 +167,38 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
               hiddenSlots={hiddenSlots}
               onShow={showSlot}
             />
-            <Button size="xs" variant="outline" onClick={resetLayout}>
+            <Button size="xs" variant="ghost" onClick={resetLayout}>
               <RotateCcw />
               {COMMON_COPY.reset}
             </Button>
           </>
         )}
 
-        <Tooltip>
-          <TooltipTrigger
-            type="button"
-            delay={300}
-            className={cn(
-              buttonVariants({
-                variant: isFocused ? "default" : "outline",
-                size: "xs",
-              })
-            )}
-            onClick={toggleFocusMode}
-            aria-pressed={isFocused}
-          >
-            <FocusIcon isOff={isFocused} className="size-3" />
-            {SHELL_COPY.focusMode}
-            <Kbd keys={FOCUS_HOTKEY_KEYS} />
-          </TooltipTrigger>
-          <TooltipContent side="bottom">
-            {isFocused ? SHELL_COPY.exitFocusHint : SHELL_COPY.enterFocusHint}
-          </TooltipContent>
-        </Tooltip>
+        {!isFocused && (
+          <Hint side="bottom" label={SHELL_COPY.enterFocusHint}>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={toggleFocusMode}
+            >
+              <FocusIcon className="size-3" />
+              {SHELL_COPY.focusMode}
+              <Kbd keys={FOCUS_HOTKEY_KEYS} />
+            </Button>
+          </Hint>
+        )}
 
         <Button
           size="xs"
-          variant={isEditMode ? "default" : "outline"}
+          variant={isEditMode ? "default" : "ghost"}
           onClick={() => setEditMode(!isEditMode)}
         >
           <Pencil />
           {isEditMode ? SHELL_COPY.finishEditing : SHELL_COPY.editSpaces}
         </Button>
 
-        <ThemeToggle />
+        <ThemeToggle variant="ghost" />
         <SettingsPopover />
       </div>
     </nav>

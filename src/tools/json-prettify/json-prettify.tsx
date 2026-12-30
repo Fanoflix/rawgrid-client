@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 
 import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
-import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
 import {
   ResizableHandle,
@@ -53,8 +52,6 @@ export function JsonPrettifyTool() {
         data-overflow-tooltip
         className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo toolId="json-prettify" detailed={JSON_PRETTIFY_COPY.help} />
-
         <Select
           value={state.indent}
           items={indentItems}
@@ -115,7 +112,7 @@ export function JsonPrettifyTool() {
 
       <div className="min-h-0 flex-1">
         <ResizablePanelGroup direction="horizontal" className="h-full w-full">
-          <ResizablePanel defaultSize="50%" minSize="20%">
+          <ResizablePanel defaultSize="50%" minSize="20%" className="min-w-0">
             <JsonPane
               label={JSON_PRETTIFY_COPY.input}
               value={state.input}
@@ -131,7 +128,7 @@ export function JsonPrettifyTool() {
 
           <ResizableHandle />
 
-          <ResizablePanel defaultSize="50%" minSize="20%">
+          <ResizablePanel defaultSize="50%" minSize="20%" className="min-w-0">
             <JsonPane
               label={isMinified ? JSON_PRETTIFY_COPY.minified : JSON_PRETTIFY_COPY.prettified}
               info={statsLabel}
@@ -186,7 +183,7 @@ function JsonPane({
       <PanelHeader label={label} info={info}>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="icon-xs"
           onClick={() => editorRef.current?.clear()}
           aria-label={clearLabel}

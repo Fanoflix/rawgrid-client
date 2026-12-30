@@ -39,7 +39,13 @@ export const SLOT_COUNT = DEFAULT_TOOLS_BY_SLOT.length;
 
 export const DEFAULT_HIDDEN_SLOTS: number[] = [4, 5];
 
-export const FOCUS_TABS_HEIGHT = 28;
+export const FOCUS_LIST_WIDTH = "var(--focus-list-width)";
+
+export const TRUE_COLOR_TOOL_IDS: readonly ToolId[] = [
+  "color-picker",
+  "video-player",
+  "youtube-player",
+];
 
 export function getDefaultLayoutState(): LayoutState {
   return {
@@ -208,7 +214,7 @@ export const GRID_TREE: GridGroupNode = {
       kind: "group",
       id: "top",
       direction: "horizontal",
-      size: 40,
+      size: 42,
       minSize: 15,
       children: [
         {
@@ -218,8 +224,8 @@ export const GRID_TREE: GridGroupNode = {
           size: 12,
           minSize: 8,
           children: [
-            { kind: "slot", slot: 0, size: 70, minSize: 20 },
-            { kind: "slot", slot: 1, size: 30, minSize: 15 },
+            { kind: "slot", slot: 0, size: 56, minSize: 20 },
+            { kind: "slot", slot: 1, size: 44, minSize: 15 },
           ],
         },
         { kind: "slot", slot: 2, size: 18, minSize: 10 },
@@ -242,7 +248,7 @@ export const GRID_TREE: GridGroupNode = {
       kind: "group",
       id: "bottom",
       direction: "horizontal",
-      size: 60,
+      size: 58,
       minSize: 15,
       children: [
         {

@@ -2,9 +2,11 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import {
   CUSTOM_THEME_STORAGE,
+  DARK_BACKGROUND_UPDATE,
   EMPTY_CUSTOM_THEME,
   customThemeCss,
   parseStoredCustomTheme,
+  withDefaultDarkBackground,
   withoutDefaults,
   type CustomTheme,
   type FontSlot,
@@ -65,7 +67,21 @@ function getSnapshot() {
   return customTheme;
 }
 
-if (typeof document !== "undefined") applyTheme(customTheme);
+function applyDarkBackgroundUpdate() {
+  const { storageKey, version } = DARK_BACKGROUND_UPDATE;
+  try {
+    if (window.localStorage.getItem(storageKey) === version) return;
+    setCustomTheme(withDefaultDarkBackground(customTheme));
+    window.localStorage.setItem(storageKey, version);
+  } catch {
+    return;
+  }
+}
+
+if (typeof document !== "undefined") {
+  applyTheme(customTheme);
+  applyDarkBackgroundUpdate();
+}
 
 export function useCustomTheme() {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

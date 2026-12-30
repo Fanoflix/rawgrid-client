@@ -20,7 +20,7 @@ import { CommandPalette } from "@/components/command-palette";
 import { DragOverlayContent } from "@/components/drag-overlay-content";
 import { DraggableTool } from "@/components/draggable-tool";
 import { EditSpacesExitDialog } from "@/components/edit-spaces-exit-dialog";
-import { FocusTabs } from "@/components/focus-tabs";
+import { FocusList } from "@/components/focus-list";
 import { GridSlot } from "@/components/grid-slot";
 import { OverflowTooltip } from "@/components/overflow-tooltip";
 import { TopNavbar } from "@/components/top-navbar";
@@ -31,9 +31,13 @@ import {
 } from "@/components/ui/resizable";
 import { dispatch, subscribe } from "@/lib/command-bus";
 import { ghostModifier } from "@/lib/drag-ghost";
-import { FONT_COMMANDS, HOVER_COMMAND, SAVE_COMMAND } from "@/lib/tool-hover";
 import {
-  FOCUS_TABS_HEIGHT,
+  FONT_COMMANDS,
+  HOVER_COMMAND,
+  RAISE_COMMAND,
+  SAVE_COMMAND,
+} from "@/lib/tool-hover";
+import {
   getGridNodeId,
   GRID_TREE,
   isToolId,
@@ -105,9 +109,9 @@ export function App() {
   });
 
   useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const measure = () => setFocusTop(grid.getBoundingClientRect().top);
+    const measure = () => {
+      if (gridRef.current) setFocusTop(gridRef.current.getBoundingClientRect().top);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
@@ -156,6 +160,12 @@ export function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusedToolId, exitFocus]);
 
+  useEffect(() => {
+    if (focusedToolId !== null && isToolVisible(focusedToolId)) {
+      dispatch(RAISE_COMMAND, focusedToolId);
+    }
+  }, [focusedToolId, isToolVisible]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
   );
@@ -183,16 +193,20 @@ export function App() {
     return (
       <GridSlot
         slotIndex={slotIndex}
+        toolId={toolId}
         isEditMode={isEditMode}
         canHide={canHideSlot}
         isFocused={focusedToolId === toolId}
-        focusTop={focusTop + FOCUS_TABS_HEIGHT}
+        focusTop={focusTop}
         onHide={() => hideSlot(slotIndex)}
       >
         <DraggableTool
           toolId={toolId}
           slotIndex={slotIndex}
           isEditMode={isEditMode}
+          isFocused={focusedToolId === toolId}
+          onFocus={() => focusTool(toolId)}
+          onExitFocus={exitFocus}
         >
           {renderToolComponent(toolId)}
         </DraggableTool>
@@ -217,7 +231,12 @@ export function App() {
   // Hidden spaces aren't rendered at all; the visible siblings' sizes are
   // rescaled to fill 100% of the group. Panels keep stable ids, so the group
   // re-lays itself out as they come and go without remounting the others.
-  function renderGroup(group: GridGroupNode, className: string): ReactNode {
+  function renderGroup(
+    group: GridGroupNode,
+    className: string,
+    joinsStart = false,
+    joinsEnd = false
+  ): ReactNode {
     const visibleChildren = group.children.filter(isNodeVisible);
     const totalSize = visibleChildren.reduce((sum, child) => sum + child.size, 0);
 
@@ -226,6 +245,7 @@ export function App() {
         id={group.id}
         direction={group.direction}
         className={className}
+        style={{ overflow: "visible" }}
         defaultLayout={resolveGroupLayout(visibleChildren, panelSizes)}
         onLayoutChanged={handleGroupLayoutChanged}
       >
@@ -233,16 +253,28 @@ export function App() {
           const childId = getGridNodeId(child);
           return (
             <Fragment key={childId}>
-              {index > 0 && <ResizableHandle />}
+              {index > 0 && (
+                <ResizableHandle
+                  variant="gap"
+                  joinsStart={joinsStart}
+                  joinsEnd={joinsEnd}
+                />
+              )}
               <ResizablePanel
                 id={childId}
                 defaultSize={`${(child.size / totalSize) * 100}%`}
                 minSize={`${child.minSize}%`}
-                className="min-w-0"
+                className="grid-panel min-w-0"
+                style={{ overflow: "visible" }}
               >
                 {child.kind === "slot"
                   ? renderSlot(child.slot)
-                  : renderGroup(child, "h-full w-full")}
+                  : renderGroup(
+                      child,
+                      "h-full w-full",
+                      index > 0,
+                      index < visibleChildren.length - 1
+                    )}
               </ResizablePanel>
             </Fragment>
           );
@@ -267,25 +299,21 @@ export function App() {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex h-screen w-full flex-col bg-background text-foreground">
+      <div className="app-shell flex h-screen w-full flex-col text-foreground">
         <TopNavbar layoutState={layoutState} />
         <OverflowTooltip />
-        {/* The top edge belongs to the grid, not to whichever tool lands up there. */}
         <div
           key={layoutVersion}
           ref={gridRef}
           className={cn(
-            "min-h-0 flex-1 border-t border-foreground/30",
+            "grid-area min-h-0 flex-1 p-(--grid-gap)",
             focusedToolId !== null && "invisible"
           )}
         >
           {isLayoutReady &&
-            renderGroup(
-              GRID_TREE,
-              "overflow-y-auto min-h-full w-full max-w-screen"
-            )}
+            renderGroup(GRID_TREE, "min-h-full w-full max-w-screen")}
           {focusedToolId !== null && (
-            <FocusTabs
+            <FocusList
               top={focusTop}
               toolIds={toolsBySlot.filter((_, slot) => !hiddenSlots.includes(slot))}
               hiddenToolIds={toolsBySlot.filter((_, slot) => hiddenSlots.includes(slot))}

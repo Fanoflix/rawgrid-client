@@ -1,4 +1,19 @@
 import type { ComponentType } from "react";
+import {
+  Binary,
+  Braces,
+  Clock,
+  Diff,
+  FileJson,
+  Hourglass,
+  KeyRound,
+  MessageSquareText,
+  Palette,
+  Play,
+  StickyNote,
+  Youtube,
+  type LucideIcon,
+} from "lucide-react";
 
 import { TOOL_COPY, type ToolCopy } from "@/copy/tools";
 import { Base64Tool } from "@/tools/base64/base64";
@@ -30,21 +45,22 @@ export type ToolId =
 
 export interface ToolEntry extends ToolCopy {
   component: ComponentType;
+  icon: LucideIcon;
 }
 
 export const TOOL_REGISTRY: Record<ToolId, ToolEntry> = {
-  "unix-timestamp": { ...TOOL_COPY["unix-timestamp"], component: UnixTimestampTool },
-  timer: { ...TOOL_COPY.timer, component: TimerTool },
-  "jwt-decoder": { ...TOOL_COPY["jwt-decoder"], component: JwtDecoderTool },
-  "color-picker": { ...TOOL_COPY["color-picker"], component: ColorPickerTool },
-  "video-player": { ...TOOL_COPY["video-player"], component: VideoPlayerTool },
-  "youtube-player": { ...TOOL_COPY["youtube-player"], component: YouTubePlayerTool },
-  "stacked-textareas": { ...TOOL_COPY["stacked-textareas"], component: StackedTextareasTool },
-  "json-search": { ...TOOL_COPY["json-search"], component: JsonSearchTool },
-  base64: { ...TOOL_COPY.base64, component: Base64Tool },
-  "json-prettify": { ...TOOL_COPY["json-prettify"], component: JsonPrettifyTool },
-  "md-builder": { ...TOOL_COPY["md-builder"], component: MdBuilderTool },
-  differ: { ...TOOL_COPY.differ, component: DifferTool },
+  "unix-timestamp": { ...TOOL_COPY["unix-timestamp"], component: UnixTimestampTool, icon: Clock },
+  timer: { ...TOOL_COPY.timer, component: TimerTool, icon: Hourglass },
+  "jwt-decoder": { ...TOOL_COPY["jwt-decoder"], component: JwtDecoderTool, icon: KeyRound },
+  "color-picker": { ...TOOL_COPY["color-picker"], component: ColorPickerTool, icon: Palette },
+  "video-player": { ...TOOL_COPY["video-player"], component: VideoPlayerTool, icon: Play },
+  "youtube-player": { ...TOOL_COPY["youtube-player"], component: YouTubePlayerTool, icon: Youtube },
+  "stacked-textareas": { ...TOOL_COPY["stacked-textareas"], component: StackedTextareasTool, icon: StickyNote },
+  "json-search": { ...TOOL_COPY["json-search"], component: JsonSearchTool, icon: FileJson },
+  base64: { ...TOOL_COPY.base64, component: Base64Tool, icon: Binary },
+  "json-prettify": { ...TOOL_COPY["json-prettify"], component: JsonPrettifyTool, icon: Braces },
+  "md-builder": { ...TOOL_COPY["md-builder"], component: MdBuilderTool, icon: MessageSquareText },
+  differ: { ...TOOL_COPY.differ, component: DifferTool, icon: Diff },
 };
 
 export const ALL_TOOL_IDS = Object.keys(TOOL_REGISTRY) as ToolId[];

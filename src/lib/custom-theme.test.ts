@@ -4,6 +4,7 @@ import {
   customThemeCss,
   parseStoredCustomTheme,
   readableForeground,
+  withDefaultDarkBackground,
   withoutDefaults,
 } from "@/lib/custom-theme";
 
@@ -40,6 +41,21 @@ describe("withoutDefaults", () => {
   });
 });
 
+describe("withDefaultDarkBackground", () => {
+  it("drops only the saved dark background", () => {
+    const updated = withDefaultDarkBackground({
+      fonts: { ui: "inter" },
+      light: { background: "#fdf6e3" },
+      dark: { background: "#0f2233", primary: "#facc15" },
+    });
+    expect(withoutDefaults(updated)).toEqual({
+      fonts: { ui: "inter" },
+      light: { background: "#fdf6e3" },
+      dark: { primary: "#facc15" },
+    });
+  });
+});
+
 describe("customThemeCss", () => {
   it("is empty when nothing is customized", () => {
     expect(customThemeCss({ fonts: {}, light: {}, dark: {} })).toBe("");
@@ -62,7 +78,7 @@ describe("customThemeCss", () => {
 
   it("writes nothing for the default backgrounds", () => {
     expect(
-      customThemeCss({ fonts: {}, light: { background: "#ffffff" }, dark: { background: "#09090b" } })
+      customThemeCss({ fonts: {}, light: { background: "#ffffff" }, dark: { background: "#121212" } })
     ).toBe("");
   });
 

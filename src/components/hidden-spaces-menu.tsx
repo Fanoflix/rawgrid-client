@@ -29,7 +29,7 @@ export function HiddenSpacesMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button size="xs" variant="outline">
+          <Button size="xs" variant="ghost">
             <EyeOff />
             <span>{SHELL_COPY.hiddenSpaces(hiddenSlots.length)}</span>
           </Button>

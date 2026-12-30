@@ -6,6 +6,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CopyButton } from "@/components/copy-button";
+import { Hint } from "@/components/hint";
 import { Input } from "@/components/ui/input";
 import { UNIX_TIMESTAMP_COPY } from "@/copy/unix-timestamp";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,7 @@ export function UnixTimestampTool() {
           </SelectContent>
         </Select>
       </div>
-      <div className="flex flex-1 flex-col gap-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto">
         <TimestampOutputRow
           label={UNIX_TIMESTAMP_COPY.gmt}
           copyLabel={UNIX_TIMESTAMP_COPY.copyGmt}
@@ -92,7 +93,7 @@ function PrettyDateOutputRow({
 }) {
   const hasPretty = Boolean(date && time);
   return (
-    <div className="group relative px-1 py-1.5 h-full w-full flex flex-col items-center justify-center text-center text-base">
+    <div className="group relative flex min-h-10 w-full flex-1 shrink-0 flex-col items-center justify-center px-1 text-center text-base leading-5">
       {hasPretty ? (
         <>
           <span className="font-sans font-bold">{date}</span>{" "}
@@ -117,12 +118,16 @@ function TimestampOutputRow({
   return (
     <div
       className={cn(
-        "group relative font-mono px-1 py-1.5 text-xs min-h-8 shrink-0 border-b border-border",
+        "group relative font-mono px-1 py-0.5 text-xs min-h-8 shrink-0 border-b border-border",
         className
       )}
     >
-      <span className="text-muted-foreground bg-accent/50 p-1">{label}</span>{" "}
-      {value}
+      <Hint label={value} side="right">
+        <p className="line-clamp-2 leading-4.5">
+          <span className="bg-accent/50 px-1 py-0.5 text-muted-foreground">{label}</span>{" "}
+          {value}
+        </p>
+      </Hint>
       <div className="font-sans absolute right-1 top-1 flex gap-0 opacity-0 transition-opacity group-hover:opacity-100">
         <CopyButton value={value} ariaLabel={copyLabel} />
       </div>

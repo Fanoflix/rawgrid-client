@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight, TriangleAlert } from "lucide-react";
 
 import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
-import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { BASE64_COPY } from "@/copy/base64";
@@ -27,8 +26,6 @@ export function Base64Tool() {
         data-overflow-tooltip
         className="flex h-8 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo toolId="base64" detailed={BASE64_COPY.help} />
-
         {!state.isInSync && (
           <span
             role="status"
@@ -108,7 +105,7 @@ function Base64Box({
   return (
     <div className={cn("flex min-w-0 flex-1 flex-col", className)}>
       <div className="flex h-7 shrink-0 items-center gap-1 border-b border-border px-1">
-        <span className="bg-accent/50 p-1 font-mono text-10 text-muted-foreground">
+        <span className="min-w-0 truncate bg-accent/50 p-1 font-mono text-10 text-muted-foreground">
           {label}
         </span>
         <Button

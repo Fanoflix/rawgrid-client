@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  describeThreads,
   agentBriefFor,
   firstLineOf,
   imageMarkdown,
@@ -125,5 +126,16 @@ describe("image paths", () => {
     expect(resolveImageSource(documentPath, "/abs/meme.png")).toBe("/abs/meme.png");
     expect(resolveImageSource(documentPath, "https://example.com/a.png")).toBeNull();
     expect(resolveImageSource(documentPath, "data:image/png;base64,AA")).toBeNull();
+  });
+});
+
+describe("describeThreads", () => {
+  it("shows new threads before the comment count", () => {
+    expect(describeThreads(2, 5)).toBe("2 new");
+    expect(describeThreads(0, 1)).toBe("1 comment");
+  });
+
+  it("shows nothing when there are no comments", () => {
+    expect(describeThreads(0, 0)).toBeNull();
   });
 });

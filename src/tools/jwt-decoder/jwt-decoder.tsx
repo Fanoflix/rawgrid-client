@@ -1,7 +1,6 @@
 import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
 import { Hint } from "@/components/hint";
-import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { JsonEditor } from "@/components/json-editor";
@@ -24,7 +23,6 @@ export function JwtDecoderTool() {
         data-overflow-tooltip
         className="flex items-center border-b border-border px-1 h-8 gap-1"
       >
-        <ToolInfo toolId="jwt-decoder" detailed={JWT_DECODER_COPY.help} />
         <Input
           value={state.token}
           onChange={handleTokenChange}

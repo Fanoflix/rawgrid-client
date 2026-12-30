@@ -18,7 +18,11 @@ Commands: `yarn dev` (serves `http://rawgrid.localhost:3500/rawgrid-client/`), `
 | --- | --- |
 | `src/main.tsx` | Router. `/` is the landing page, `/tools` is the grid. StrictMode is on. |
 | `src/App.tsx` | Renders the grid from `GRID_TREE`, wires drag and drop, command palette, theme and layout commands. |
-| `src/lib/tool-registry.tsx` | `ToolId` union and `TOOL_REGISTRY`, which joins each tool's name and summary from `src/copy/tools.ts` with its component. |
+| `src/lib/tool-registry.tsx` | `ToolId` union and `TOOL_REGISTRY`, which joins each tool's name, summary and help from `src/copy/tools.ts` with its icon and component. |
+| `src/lib/tool-status.ts` | The live value each tool shows in the focus list. Tools report it with `useReportToolStatus`, the list reads it with `useToolStatus`. |
+| `src/lib/use-tool-depth.ts` | Whether a tool is `raised`, `resting` or `level` (nothing raised yet), from `RAISE_COMMAND`. |
+| `src/components/tool-header.tsx` | The name bar above every tool in the grid, and the taller header in focus mode. |
+| `src/components/focus-list.tsx` | The list of tools on the left in focus mode. |
 | `src/copy/` | Every text the app shows, one `*_COPY` object per area or tool. See "UI copy". |
 | `src/lib/links.ts` | Outside links: the repo and the credited authors. |
 | `src/lib/layout-config.ts` | Slot order, default hidden slots, the grid tree, layout state shape, reconciliation and persistence. |
@@ -96,9 +100,12 @@ Rules:
 - Panel sizes are saved per panel id from `onLayoutChanged` and restored through `defaultLayout` only when every visible panel in the group has a stored size. The library keeps its own in-memory layouts during a session, so reset bumps a `layoutVersion` key to remount the grid.
 - The layout hydrates asynchronously. The grid renders only once `isReady` is true.
 - Focus mode (`focusedToolId` in the layout state) keeps every tool mounted. The grid container gets `visibility: hidden` and the focused `GridSlot` overrides it back to visible while positioned fixed below the top bar. Escape, the hotkey and the focus mode button exit it. A palette command aimed at another visible tool exits it too, which only works because the other tools stay mounted and keep their command subscriptions.
-- The "focus mode" button sits left of "edit spaces" in the top bar and toggles with `⌘⇧F` (`ctrl⇧F` elsewhere). Entering focuses the last hovered tool, or the first visible one. The button uses `FocusIcon` in `src/components/focus-icon.tsx`, the lucide focus glyph with a slash variant for exit.
+- The "Focus mode" button sits left of "Edit spaces" in the top bar and toggles with `⌘⇧F` (`Ctrl⇧F` elsewhere). It focuses the last hovered tool, or the first visible one. While a tool is focused the button is hidden, because the focus header has "Exit focus". Every name bar also has its own focus button.
 - Focusing a hidden tool does not unhide it. Its slot is rendered only while it is focused (see `isNodeVisible` in `App.tsx`), and panel size changes are not persisted while any tool is focused, so the extra panel never pollutes the saved sizes.
-- In focus mode a `FocusTabs` strip sits above the focused slot, listing every visible tool. The slot's fixed top offset is `focusTop + FOCUS_TABS_HEIGHT`, so change both together.
+- In focus mode a `FocusList` sits left of the focused slot, listing every visible tool and then the hidden ones. Both use `FOCUS_LIST_WIDTH`, which reads `--focus-list-width` from `index.css`. Under 640px the list only shows icons.
+- The gap between tools is `--grid-gap` in `index.css`. Each nested divider that meets another one renders a `data-junction` handle centered on the crossing. The library only resizes both ways where the boxes of two dividers overlap, so hovering a junction grows both boxes to `--junction-size` without moving the layout. The library also puts `overflow: hidden` inline on every panel, so grid panels carry `grid-panel` to undo that.
+- Outside edit spaces mode a tool is dragged by its name bar only, so text inside a tool can still be selected. In edit spaces mode the whole tool is the handle.
+- Moving the pointer into a tool, or focusing something in it, sends `RAISE_COMMAND`. It goes over the command bus so that only the slots re-render, not the tools. A tool stays raised when the pointer leaves the grid.
 - ESC in edit spaces mode exits it. If spaces were moved, hidden or shown since entering, it asks first: keep changes, discard (restores the layout from when edit mode started) or keep editing. The "done" button always keeps changes.
 - The palette has one "focus <tool>" command per tool, generated from the registry, plus "exit focus mode". Commands can carry a fixed `payload`, which is how those entries pass the tool id.
 
@@ -109,6 +116,12 @@ Rules:
 - `⌘⇧+` and `⌘⇧-` send `FONT_COMMANDS`. `useFont` handles them.
 - `⌘S` sends `SAVE_COMMAND`. Only md-builder handles it today. `App.tsx` always blocks the browser's "save page" dialog on the tools page, even when no tool saves.
 - Use `hasModKey` and `MOD_KEY_LABEL` from `src/lib/utils.ts` for `⌘` on macOS and `ctrl` elsewhere.
+
+## MD Builder document themes
+
+- **Where they live.** The options are in `src/tools/md-builder/lib/document-appearance.ts`, their names in `MD_BUILDER_COPY.appearance`, and their looks in `src/tools/md-builder/document-themes.css`. To add a theme, add its id to `DOCUMENT_THEMES`, its name to the copy, and a `[data-md-theme="<id>"]` block. The dropdown and the command palette pick it up from there.
+- **How a theme works.** A theme only sets `--doc-*` variables. Each color is a `light-dark()` pair, so one block covers both modes. `data-md-scheme` sets `color-scheme` on the document, which is how it can be light while the app is dark. Comment highlights keep `--primary` in every theme.
+- **Saved once for all documents.** The key is `md-builder:appearance`, not a per-file key, because the look is a preference of the reader. Unknown saved values fall back to the default one by one.
 
 ## MD Builder live mode
 
@@ -159,11 +172,12 @@ Rules:
    - `use-<id>-commands.ts`: `use<Pascal>WithCommands()` wraps the base hook and subscribes to command-bus strings in an effect with no dependency array, returning the unsubscribe functions.
    - `utils.ts`: pure functions. This is what gets unit tests.
 3. Import the commands hook into the component under the base name: `import { useXWithCommands as useX } from "@/tools/x/lib/use-x-commands"`.
-4. Register it in `src/lib/tool-registry.tsx`: extend `ToolId`, import the component, add the name and summary to `TOOL_COPY` in `src/copy/tools.ts`, and add `{ ...TOOL_COPY["<id>"], component }`. The one summary is used by the top bar hover hint, the help popover and the landing page.
+4. Register it in `src/lib/tool-registry.tsx`: extend `ToolId`, import the component, add the name, summary and optional `help` to `TOOL_COPY` in `src/copy/tools.ts`, and add `{ ...TOOL_COPY["<id>"], icon, component }` with a lucide icon. The one summary is used by the top bar hover hint, the help popover and the landing page.
 5. Add the id to `DEFAULT_TOOLS_BY_SLOT` and a `{ kind: "slot", slot: N, size, minSize }` node in `GRID_TREE`. Add `N` to `DEFAULT_HIDDEN_SLOTS` to hide it by default.
 6. Add the labels to `COMMAND_COPY` in `src/copy/command-palette.ts` and the matching entries to `COMMAND_ACTIONS` in `command-palette.tsx`. Ids are `<id>-<action>`, command strings are `<id>:<action>`.
 7. Add the id and a lucide icon to `TOOLS` in `src/pages/landing.tsx`, and a row to the README table.
-8. The tool fills a panel. Its root is `flex h-full w-full flex-col`, usually with `overflow-hidden`. The header bar is `h-8 border-b border-border px-1 gap-1` with `data-overflow-tooltip`, starting with `ToolInfo` and ending with `FontSizeButtons` in an `ml-auto` span. Meta labels are `font-mono text-10 text-muted-foreground`. Error strips are `bg-destructive/10 text-destructive`.
+8. The tool fills a panel. Its root is `flex h-full w-full flex-col`, usually with `overflow-hidden`. The header bar is `h-8 border-b border-border px-1 gap-1` with `data-overflow-tooltip`, ending with `FontSizeButtons` in an `ml-auto` span. Do not repeat the tool's name or help there; `ToolHeader` shows both. Meta labels are `font-mono text-10 text-muted-foreground`. Error strips are `bg-destructive/10 text-destructive`.
+9. Report a short live value with `useReportToolStatus("<id>", status)` in the commands hook, or `null` when there is nothing to show. It appears in the focus list, so keep it under about 12 characters.
 
 ### UI copy
 
@@ -208,10 +222,13 @@ Style rules that apply everywhere:
 - **ESC is shared.** `isPageEscape` in `utils.ts` ignores ESC from inputs and from anything inside a dialog, so the focus mode and edit spaces handlers never fire under a modal. Base UI does not mark ESC as handled.
 - **`cn()` drops font size tokens it does not know.** tailwind-merge reads `text-11` as a text color, so `cn("text-11 text-muted-foreground")` silently loses the size. Every custom `--text-*` token in `index.css` must also be listed under `theme.text` in `src/lib/utils.ts`.
 - **Lint has pre-existing failures** in `tool-registry.tsx` (non-component export), `use-json-search.ts` (setState in effect) and three shadcn files. Do not fix them as a side effect of other work. Lint the files you touched.
+- **The timer keeps keyboard focus on purpose.** Start, Pause and Resume are one button that never unmounts, and Reset moves focus to the minutes field. Swapping elements there drops focus to the page. Its keys live in `use-timer-keyboard.ts`, and its sizes come from the `timer` container in `index.css`.
 - **Two timers for the timer tool.** The entered duration is tool state. The running countdown is app state so other tabs can follow it. Keep them separate.
 - **File handles are structured-cloneable.** `FileSystemFileHandle` and `File` can be stored in `app-state` directly. Permission to read a stored handle must be re-requested after a reload.
 - **The build base path is `/rawgrid-client/`.** Dev server URLs include it.
 - **The repo root is a Yarn workspace root.** `packages/*` are workspaces. The app itself stays the root package, so `yarn dev`, `yarn build` and the Pages deploy are unchanged. Vitest runs `packages/*/src/**/*.test.ts` too.
+- **The default dark background is in three places**: `.dark` in `index.css`, `DEFAULT_THEME_COLORS` in `custom-theme.ts` and `manifest.webmanifest`. To replace the background people saved in their browsers as well, raise `DARK_BACKGROUND_UPDATE.version`. Each browser then applies it once.
+- **Tools paint on `--background`, not on a fixed color.** `.tool-tile` in `index.css` points `--background` at the resting or raised surface, both derived from the theme's background so custom colors keep working. Use `bg-background` or no background inside a tool, never a hard-coded gray. Header buttons with `variant="outline"` lose their border in the grid and get it back in focus mode; that rule relies on `data-variant` on `Button` and on `data-overflow-tooltip` on the header.
 - **Grid panels need `min-w-0`.** react-resizable-panels wraps panel content in a flex item that grows to fit its content, so a wide toolbar pushes the whole tool past its space and the right edge is cut off. `App.tsx` passes `className="min-w-0"` to every grid panel.
 - **zod 4 `discriminatedUnion` needs unique discriminator values.** Two `result` shapes under one `type` made every message fail to parse. The client-mcp protocol uses `z.union` for that reason.
 - **Live tool calls must answer within 120 seconds**, the server's call timeout. `wait_for_activity` is capped at 50 seconds for that reason, and the agent is told to call it again.

@@ -1,12 +1,14 @@
 export const JSON_SEARCH_COPY = {
-  helpSyntax: "Syntax: <fieldA, fieldB, fieldC...> [n1,n2]",
-  helpLinesBefore: "n1 is the number of lines before each matched field",
-  helpLinesAfter: "n2 is the number of lines after each matched field",
+  help: [
+    "Type the fields to find, then how many lines to show around each one.",
+    "For example, email, status [0,1] shows every email and status with 0 lines before and 1 line after.",
+  ],
   queryPlaceholder: "Field, field [linesBefore,linesAfter]",
   jsonPlaceholder: "Paste JSON",
   jsonLabel: "JSON to search",
   parsing: "Parsing JSON…",
   noMatches: "No matches",
+  matchCount: (count: number) => `${count} ${count === 1 ? "match" : "matches"}`,
   noFields: "Add fields to search",
   invalidJson: "Invalid JSON input.",
 } as const;

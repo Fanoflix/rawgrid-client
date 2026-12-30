@@ -85,6 +85,7 @@ export function useStackedTextareas() {
 
   return {
     entries,
+    noteCount: entries.filter((entry) => entry.trim()).length,
     canRemove: entries.length > 1,
     getEntryChangeHandler,
     getEntryRemoveHandler,

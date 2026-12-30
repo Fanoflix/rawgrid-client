@@ -6,6 +6,7 @@ import { DEFAULT_DIFFER_SETTINGS } from "@/tools/differ/lib/constants";
 import {
   buildDiffConfig,
   describeChangePosition,
+  describeDifference,
   deserializeDifferSettings,
   findActiveChange,
   formatJsonSide,
@@ -125,6 +126,22 @@ describe("summarizeChunks", () => {
     expect(summarizeChunks(chunks, textOf("same"), textOf("same"), -1)).toEqual(
       { changeCount: 0, addedLines: 0, removedLines: 0, activeChange: -1 }
     );
+  });
+});
+
+describe("describeDifference", () => {
+  const summary = { changeCount: 2, addedLines: 3, removedLines: 1, activeChange: -1 };
+
+  it("shows nothing while both sides are empty", () => {
+    expect(describeDifference({ ...summary, changeCount: 0 }, true)).toBeNull();
+  });
+
+  it("says when both sides match", () => {
+    expect(describeDifference({ ...summary, changeCount: 0 }, false)).toBe("Identical");
+  });
+
+  it("counts added and removed lines", () => {
+    expect(describeDifference(summary, false)).toBe("+3 −1");
   });
 });
 

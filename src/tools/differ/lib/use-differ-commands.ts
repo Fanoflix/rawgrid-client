@@ -1,11 +1,19 @@
 import { useEffect } from "react";
 
 import { subscribe } from "@/lib/command-bus";
+import { useReportToolStatus } from "@/lib/tool-status";
 import { DIFFER_COMMANDS } from "@/tools/differ/lib/constants";
 import { useDiffer } from "@/tools/differ/lib/use-differ";
+import { describeDifference } from "@/tools/differ/lib/utils";
 
 export function useDifferWithCommands() {
   const differ = useDiffer();
+  const { original, changed, summary } = differ.state;
+
+  useReportToolStatus(
+    "differ",
+    describeDifference(summary, !original && !changed)
+  );
 
   useEffect(() => {
     const unsubs = [

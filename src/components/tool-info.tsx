@@ -1,36 +1,35 @@
-import type { ReactNode } from "react";
+import { Info } from "lucide-react";
 
+import { buttonVariants } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { InfoIcon } from "lucide-react";
 import { COMMON_COPY } from "@/copy/common";
-import { TOOL_COPY } from "@/copy/tools";
-import type { ToolId } from "@/lib/tool-registry";
+import { TOOL_REGISTRY, type ToolId } from "@/lib/tool-registry";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "./ui/button";
 
 export interface ToolInfoProps {
   toolId: ToolId;
-  detailed: ReactNode;
 }
 
-export function ToolInfo({ toolId, detailed }: ToolInfoProps) {
-  const { name, summary } = TOOL_COPY[toolId];
+export function ToolInfo({ toolId }: ToolInfoProps) {
+  const { name, summary, help } = TOOL_REGISTRY[toolId];
+  if (!help) return null;
 
   return (
     <Tooltip>
       <TooltipTrigger
         type="button"
-        className={cn(buttonVariants({ variant: "outline", size: "xs" }))}
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon-xs" }),
+          "size-5 text-muted-foreground opacity-70 hover:opacity-100"
+        )}
         aria-label={COMMON_COPY.helpFor(name)}
         delay={0}
       >
-        <div className="flex items-center gap-1">
-          {COMMON_COPY.help} <InfoIcon />
-        </div>
+        <Info />
       </TooltipTrigger>
       <TooltipContent className="max-w-xs border border-border p-3 text-xs">
         <div className="flex flex-col gap-2.5 text-xs">
@@ -38,11 +37,12 @@ export function ToolInfo({ toolId, detailed }: ToolInfoProps) {
             <h3 className="text-sm font-medium">{name}</h3>
             <p className="text-muted-foreground">{summary}</p>
           </div>
-
-          {Boolean(detailed) && (
-            <div className="h-px w-full bg-muted-foreground/30" />
-          )}
-          <div className="text-muted-foreground text-xs">{detailed}</div>
+          <div className="h-px w-full bg-muted-foreground/30" />
+          <div className="flex flex-col gap-1 text-muted-foreground">
+            {help.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
         </div>
       </TooltipContent>
     </Tooltip>

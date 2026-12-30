@@ -20,9 +20,28 @@ export const TIMER_CONFIG: TimerConfig = {
   urgentBelowMs: 10_000,
 };
 
+export const MINUTE_MS = 60_000;
+
 export const TIMER_PRESETS = [
-  { label: "1m", ms: 60_000 },
-  { label: "5m", ms: 5 * 60_000 },
-  { label: "10m", ms: 10 * 60_000 },
-  { label: "25m", ms: 25 * 60_000 },
+  { label: "1m", minutes: 1 },
+  { label: "5m", minutes: 5 },
+  { label: "10m", minutes: 10 },
+  { label: "25m", minutes: 25 },
 ] as const;
+
+export const TIMER_EXTENSIONS = [
+  { label: "+1m", minutes: 1 },
+  { label: "+5m", minutes: 5 },
+] as const;
+
+export const TIME_PARTS = ["hours", "minutes", "seconds"] as const;
+
+export type TimePart = (typeof TIME_PARTS)[number];
+
+export const TIME_PART_MS: Record<TimePart, number> = {
+  hours: 60 * MINUTE_MS,
+  minutes: MINUTE_MS,
+  seconds: 1000,
+};
+
+export const LARGE_STEP = 10;

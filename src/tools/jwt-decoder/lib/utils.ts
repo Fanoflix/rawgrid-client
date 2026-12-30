@@ -96,3 +96,12 @@ export function encodeJwt(json: string): { token: string | null; error: string |
   const encodedPayload = encodeBase64Url(JSON.stringify(payload))
   return { token: `${encodedHeader}.${encodedPayload}.${signature}`, error: null }
 }
+
+export function readJwtAlgorithm(token: string) {
+  try {
+    const { alg } = parseJwtSection(token.split(".")[0])
+    return typeof alg === "string" ? alg : null
+  } catch {
+    return null
+  }
+}

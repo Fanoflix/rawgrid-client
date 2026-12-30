@@ -3,13 +3,17 @@ import { COMMON_COPY } from "@/copy/common";
 import { SHELL_COPY } from "@/copy/shell";
 import { useThemeToggle } from "@/lib/use-theme-toggle";
 
-export function ThemeToggle() {
+interface ThemeToggleProps {
+  variant?: "outline" | "ghost";
+}
+
+export function ThemeToggle({ variant = "outline" }: ThemeToggleProps) {
   const { isDark, toggleTheme } = useThemeToggle();
 
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={variant}
       size="xs"
       onClick={toggleTheme}
       aria-label={SHELL_COPY.toggleTheme}
