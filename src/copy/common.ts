@@ -1,0 +1,15 @@
+export const COMMON_COPY = {
+  cancel: "Cancel",
+  clear: "Clear",
+  close: "Close",
+  copied: "Copied",
+  copy: "Copy",
+  help: "Help",
+  helpFor: (toolName: string) => `${toolName} help`,
+  increaseFont: "Increase font size",
+  decreaseFont: "Decrease font size",
+  reset: "Reset",
+  save: "Save",
+  keys: { control: "Ctrl", command: "⌘", shift: "⇧", enter: "↵", escape: "Esc" },
+  themeModes: { light: "Light", dark: "Dark" },
+} as const;

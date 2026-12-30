@@ -14,8 +14,8 @@ import {
   placeholder as placeholderExtension,
 } from "@codemirror/view";
 
+import { DIFFER_COPY } from "@/copy/differ";
 import type { DiffSide } from "@/tools/differ/lib/constants";
-import { DIFFER_COPY } from "@/tools/differ/lib/constants";
 import {
   collapseConfig,
   differEditorTheme,

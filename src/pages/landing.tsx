@@ -16,104 +16,49 @@ import {
   Volume2,
   VolumeX,
   Youtube,
+  type LucideIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { BRAND_COPY } from "@/copy/brand";
+import { LANDING_COPY } from "@/copy/landing";
+import { TOOL_COPY } from "@/copy/tools";
+import { LINKS } from "@/lib/links";
+import type { ToolId } from "@/lib/tool-registry";
 import { useSwipeNavigate } from "@/lib/use-swipe-navigate";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-const SALAR_URL = "https://github.com/TheSalarKhan";
+interface LandingTool {
+  id: ToolId;
+  icon: LucideIcon;
+  credit?: { label: string; href: string };
+}
 
-const TOOLS = [
+const TOOLS: LandingTool[] = [
+  { id: "unix-timestamp", icon: Clock },
+  { id: "timer", icon: Hourglass },
+  { id: "jwt-decoder", icon: KeyRound },
+  { id: "color-picker", icon: Palette },
+  { id: "json-prettify", icon: Braces },
+  { id: "json-search", icon: FileJson },
+  { id: "base64", icon: Binary },
   {
-    icon: Clock,
-    name: "unix timestamp",
-    description: "convert between unix timestamps and human-readable dates",
-  },
-  {
-    icon: Hourglass,
-    name: "timer",
-    description: "configurable countdown timer with play/pause controls",
-  },
-  {
-    icon: KeyRound,
-    name: "jwt decoder",
-    description: "decode and inspect json web tokens",
-  },
-  {
-    icon: Palette,
-    name: "color picker",
-    description: "pick colors and convert between hex, rgb, and hsl",
-  },
-  {
-    icon: Braces,
-    name: "json prettify",
-    description: "format, minify, and sort json keys",
-  },
-  {
-    icon: FileJson,
-    name: "json search",
-    description: "paste json and search through nested fields",
-  },
-  {
-    icon: Binary,
-    name: "base64",
-    description: "encode text to base64 and decode it back",
-  },
-  {
+    id: "md-builder",
     icon: MessageSquareText,
-    name: "md builder",
-    description: "comment on a local markdown file and hand it to your agent",
-    credit: { label: "@TheSalarKhan", href: SALAR_URL },
+    credit: { label: LANDING_COPY.mdBuilderIdeaAuthor, href: LINKS.mdBuilderIdea },
   },
-  {
-    icon: Diff,
-    name: "differ",
-    description: "compare two texts or json files side by side",
-  },
-  {
-    icon: StickyNote,
-    name: "stacked textareas",
-    description: "quick notes, ideas, and todos",
-  },
-  {
-    icon: Play,
-    name: "video player",
-    description: "drag-and-drop local video file player",
-  },
-  {
-    icon: Youtube,
-    name: "youtube player",
-    description: "embed and watch youtube videos by url",
-  },
+  { id: "differ", icon: Diff },
+  { id: "stacked-textareas", icon: StickyNote },
+  { id: "video-player", icon: Play },
+  { id: "youtube-player", icon: Youtube },
 ];
 
 const SHOWCASES = [
-  {
-    imageName: "focus-mode-showcase",
-    imageAlt: "md builder filling the grid in focus mode with the other tools as tabs",
-    title: "focus on one tool",
-    description:
-      "hit the focus icon on any tool to give it the whole grid. the rest wait as tabs, and esc brings your layout back.",
-  },
-  {
-    imageName: "keyboard-nav-showcase",
-    imageAlt: "command palette filtering timer actions",
-    title: "do everything via keyboard",
-    description:
-      "press ⌘K to start a timer, decode a token or switch themes without reaching for the mouse.",
-  },
-  {
-    imageName: "spaces-editor-showcase",
-    imageAlt: "dragging a tool onto another space in edit mode",
-    title: "arrange your own grid",
-    description:
-      "drag tools between spaces, hide the ones you don't need, and the rest grow to fill the room.",
-  },
+  { imageName: "focus-mode-showcase", ...LANDING_COPY.showcases.focusMode },
+  { imageName: "keyboard-nav-showcase", ...LANDING_COPY.showcases.keyboard },
+  { imageName: "spaces-editor-showcase", ...LANDING_COPY.showcases.spaces },
 ];
-
-const GITHUB_URL = "https://github.com/Fanoflix/rawgrid-client";
 
 function ThemedLandingImage({
   imageName,
@@ -170,7 +115,7 @@ function LaunchVideo() {
       <div className="relative border border-foreground/15 bg-black shadow-[0_1px_2px_rgb(0_0_0/0.08),0_16px_32px_-8px_rgb(0_0_0/0.25),0_48px_96px_-24px_rgb(0_0_0/0.45)] dark:border-border dark:shadow-none">
         <video
           src="landing/launch.mp4"
-          aria-label="rawgrid launch video"
+          aria-label={LANDING_COPY.videoLabel}
           autoPlay
           loop
           muted={isMuted}
@@ -180,7 +125,7 @@ function LaunchVideo() {
         <Button
           size="icon"
           variant="outline"
-          aria-label={isMuted ? "unmute video" : "mute video"}
+          aria-label={isMuted ? LANDING_COPY.unmuteVideo : LANDING_COPY.muteVideo}
           onClick={() => setIsMuted((wasMuted) => !wasMuted)}
           className="absolute top-3 right-3 border-white/15 bg-black/50 text-white backdrop-blur hover:bg-black/70 hover:text-white"
         >
@@ -190,13 +135,6 @@ function LaunchVideo() {
     </div>
   );
 }
-
-const HIGHLIGHTS = [
-  "extreme care for UX",
-  "drag & drop layout",
-  "persistent",
-  "no ads",
-];
 
 function isPlainLeftClick(event: MouseEvent<HTMLElement>) {
   return (
@@ -222,7 +160,7 @@ function OpenToolboxButton({ size }: { size: "xs" | "default" }) {
       size={size}
       className={size === "default" ? "gap-2 text-sm" : undefined}
     >
-      open toolbox
+      {LANDING_COPY.openToolbox}
       <ArrowRight className={size === "default" ? "size-4" : undefined} />
     </Button>
   );
@@ -231,16 +169,16 @@ function OpenToolboxButton({ size }: { size: "xs" | "default" }) {
 function ContributeButton() {
   return (
     <Button
-      render={<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" />}
+      render={<a href={LINKS.repository} target="_blank" rel="noopener noreferrer" />}
       nativeButton={false}
       size="default"
       variant="outline"
       className="gap-2 text-sm"
     >
-      contribute
+      {LANDING_COPY.contribute}
       <img
         src="github.svg"
-        alt="GitHub"
+        alt={BRAND_COPY.gitHub}
         className="size-3.5 invert dark:invert-0"
       />
     </Button>
@@ -281,7 +219,7 @@ export function LandingPage() {
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
-      <nav className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 px-6 py-3 backdrop-blur">
+      <nav className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 px-3 py-3 backdrop-blur sm:px-6">
         <span
           aria-hidden={!isNavbarBrandVisible}
           className={cn(
@@ -292,7 +230,7 @@ export function LandingPage() {
           )}
         >
           <span aria-hidden className="rawgrid-logo size-6" />
-          rawgrid
+          <span className="max-sm:sr-only">{BRAND_COPY.name}</span>
         </span>
         <div className="flex items-center gap-2">
           <OpenToolboxButton size="xs" />
@@ -301,13 +239,13 @@ export function LandingPage() {
             variant="outline"
             nativeButton={false}
             render={
-              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" />
+              <a href={LINKS.repository} target="_blank" rel="noopener noreferrer" />
             }
           >
-            star // contribute
+            {BRAND_COPY.starAndContribute}
             <img
               src="github.svg"
-              alt="GitHub"
+              alt={BRAND_COPY.gitHub}
               className="size-3 invert dark:invert-0"
             />
           </Button>
@@ -319,13 +257,13 @@ export function LandingPage() {
         <div className="flex max-w-2xl flex-col items-center gap-6 text-center">
           <h1 className="flex items-center gap-3 text-[2rem]  font-thin tracking-tight sm:text-[3.25rem]">
             <span aria-hidden className="rawgrid-logo size-5 sm:size-8" />
-            rawgrid
+            {BRAND_COPY.name}
           </h1>
 
           <div className="h-px w-16 bg-primary" />
 
           <p className="text-base text-muted-foreground">
-            handy engineering tools
+            {LANDING_COPY.tagline}
           </p>
 
           <div className="mt-2">
@@ -333,7 +271,7 @@ export function LandingPage() {
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-13 text-muted-foreground/70">
-            {HIGHLIGHTS.map((highlight, index) => (
+            {LANDING_COPY.highlights.map((highlight, index) => (
               <Fragment key={highlight}>
                 {index > 0 && <span className="text-border">|</span>}
                 <span>{highlight}</span>
@@ -345,25 +283,23 @@ export function LandingPage() {
         <div className="flex w-full max-w-5xl flex-col items-center gap-10">
           <LaunchVideo />
           <p className="max-w-2xl px-6 text-center text-base text-muted-foreground leading-relaxed">
-            everyday developer tools in one resizable, drag-and-drop grid. no
-            sign-ups, no tracking — open source and runs entirely in your
-            browser.
+            {LANDING_COPY.intro}
           </p>
         </div>
 
         <section className="w-full max-w-3xl">
           <div className="grid gap-3 sm:grid-cols-2">
             {TOOLS.map((tool) => (
-              <div key={tool.name} className="flex items-start gap-3 p-4">
+              <div key={tool.id} className="flex items-start gap-3 p-4">
                 <tool.icon className="mt-0.5 size-4 shrink-0 text-primary" />
                 <div>
-                  <p className="text-sm font-medium">{tool.name}</p>
+                  <p className="text-sm font-medium">{TOOL_COPY[tool.id].name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {tool.description}
+                    {TOOL_COPY[tool.id].summary}
                   </p>
                   {tool.credit && (
                     <p className="text-11 text-muted-foreground/70">
-                      idea by{" "}
+                      {LANDING_COPY.ideaBy}{" "}
                       <a
                         href={tool.credit.href}
                         target="_blank"
@@ -381,7 +317,7 @@ export function LandingPage() {
         </section>
 
         <section className="flex w-full max-w-4xl flex-col gap-16">
-          <h2 className="text-center text-lg font-semibold">features</h2>
+          <h2 className="text-center text-lg font-semibold">{LANDING_COPY.featuresTitle}</h2>
           {SHOWCASES.map((showcase) => (
             <div
               key={showcase.title}
@@ -410,26 +346,26 @@ export function LandingPage() {
       <footer className="flex items-center justify-center gap-1 border-t px-6 py-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5 font-medium text-foreground">
           <span aria-hidden className="rawgrid-logo size-4" />
-          rawgrid
+          {BRAND_COPY.name}
         </span>
         <span>·</span>
-        <span>built by</span>
+        <span>{LANDING_COPY.builtBy}</span>
         <a
-          href="https://ammarnasir.com"
+          href={LINKS.author}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary hover:underline"
         >
-          ammarnasir.com
+          {BRAND_COPY.authorSite}
         </a>
         <span>·</span>
         <a
-          href={GITHUB_URL}
+          href={LINKS.repository}
           target="_blank"
           rel="noopener noreferrer"
           className="hover:underline"
         >
-          github
+          {BRAND_COPY.gitHub}
         </a>
       </footer>
     </div>

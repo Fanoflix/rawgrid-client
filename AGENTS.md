@@ -1,6 +1,6 @@
-# rawgrid agent guide
+# Rawgrid agent guide
 
-rawgrid is a browser-only developer toolbox. Every tool runs client side, sits in a resizable grid, and keeps its state in IndexedDB. Read this file before changing anything, and keep it current when you add a tool or hit a new gotcha.
+Rawgrid is a browser-only developer toolbox. Every tool runs client side, sits in a resizable grid, and keeps its state in IndexedDB. Read this file before changing anything, and keep it current when you add a tool or hit a new gotcha.
 
 ## Stack
 
@@ -10,7 +10,7 @@ rawgrid is a browser-only developer toolbox. Every tool runs client side, sits i
 - Vitest for pure logic. Run `yarn test`. There is no DOM test environment, so keep tested code free of `window` and `document` at module top level.
 - Package manager is Yarn 4. Use `yarn add`, never npm.
 
-Commands: `yarn dev`, `yarn build` (runs `tsc -b` first), `yarn lint`, `yarn test`.
+Commands: `yarn dev` (serves `http://rawgrid.localhost:3500/rawgrid-client/`), `yarn build` (runs `tsc -b` first), `yarn lint`, `yarn test`.
 
 ## Where things live
 
@@ -18,7 +18,9 @@ Commands: `yarn dev`, `yarn build` (runs `tsc -b` first), `yarn lint`, `yarn tes
 | --- | --- |
 | `src/main.tsx` | Router. `/` is the landing page, `/tools` is the grid. StrictMode is on. |
 | `src/App.tsx` | Renders the grid from `GRID_TREE`, wires drag and drop, command palette, theme and layout commands. |
-| `src/lib/tool-registry.tsx` | `ToolId` union and `TOOL_REGISTRY` with name, description and component for every tool. |
+| `src/lib/tool-registry.tsx` | `ToolId` union and `TOOL_REGISTRY`, which joins each tool's name and summary from `src/copy/tools.ts` with its component. |
+| `src/copy/` | Every text the app shows, one `*_COPY` object per area or tool. See "UI copy". |
+| `src/lib/links.ts` | Outside links: the repo and the credited authors. |
 | `src/lib/layout-config.ts` | Slot order, default hidden slots, the grid tree, layout state shape, reconciliation and persistence. |
 | `src/lib/use-layout.ts` | Layout state hook: swap, hide, show, reset, panel sizes, readiness. |
 | `src/lib/storage.ts` | The one IndexedDB database. Tool payloads and app-level values. |
@@ -33,7 +35,7 @@ Commands: `yarn dev`, `yarn build` (runs `tsc -b` first), `yarn lint`, `yarn tes
 | `src/lib/settings-json.ts` | The settings JSON: export with every key, strict parsing, and finding color and font values in the editor's syntax tree. Pure, unit tested. |
 | `src/lib/settings-field-widgets.ts` | CodeMirror widgets that put a color swatch or a font ▾ before each pickable value in the settings JSON. |
 | `src/lib/use-settings-popover.ts` | Settings popover open state and the "ESC goes back to the palette" rule. |
-| `src/components/settings-popover.tsx` | The settings popover under the cog: font size, fonts, theme mode and colors, and the "edit in json" view. It has no backdrop, so changes show on the page while it is open. |
+| `src/components/settings-popover.tsx` | The settings popover under the cog: font size, fonts, theme mode and colors, and the "Edit in JSON" view. It has no backdrop, so changes show on the page while it is open. |
 | `src/components/edit-spaces-exit-dialog.tsx` | Asks whether to keep layout changes when ESC leaves edit spaces mode. |
 | `src/components/kbd.tsx` | The one keyboard shortcut chip (secondary background). Use it for every shortcut shown in the UI. |
 | `src/components/overflow-tooltip.tsx` | The one instant tooltip for cut-off header text, mounted once in `App.tsx`. |
@@ -42,14 +44,14 @@ Commands: `yarn dev`, `yarn build` (runs `tsc -b` first), `yarn lint`, `yarn tes
 | `packages/client-mcp/` | The `@rawgrid/client-mcp` npm package, a Yarn workspace. A stdio MCP server the agent starts, plus a `127.0.0.1` WebSocket the tab connects to. Its README documents the protocol. |
 | `src/lib/command-bus.ts` | Tiny pub/sub. Commands are strings, payloads are strings. |
 | `src/lib/command-search.ts` | Ranked matcher behind the command palette. |
-| `src/components/command-palette.tsx` | The palette and its hard-coded `COMMANDS` list. |
+| `src/components/command-palette.tsx` | The palette and its `COMMAND_ACTIONS` list. Labels and groups come from `COMMAND_COPY`. |
 | `src/components/top-navbar.tsx` | Top bar, hover hint, edit mode controls. |
 | `src/components/ui/*` | shadcn primitives. `resizable.tsx` wraps react-resizable-panels. |
 | `src/components/json-editor.tsx` | CodeMirror editor hard-wired for JSON. |
 | `src/tools/<id>/` | One folder per tool. See the blueprint. |
 | `src/tools/differ/merge-editor.tsx` | Wraps `@codemirror/merge`'s `MergeView`. Pushes outside text in with the `externalSync` annotation, reports a `DiffSummary`, and handles file drops on each column. |
 | `src/tools/differ/lib/merge-editor-extensions.ts` | The differ's CodeMirror theme, font and language compartments, and the update helpers. Diff colors are the `--diff-added` and `--diff-removed` tokens and the `.differ-merge` rules in `index.css`. |
-| `src/pages/landing.tsx` | Marketing page with its own `TOOLS` list and icons. The hero is `public/landing/launch.mp4`, autoplaying muted on a loop with an unmute button. |
+| `src/pages/landing.tsx` | Marketing page. Its `TOOLS` list only holds tool ids and icons; names and summaries come from `TOOL_COPY`. The hero is `public/landing/launch.mp4`, autoplaying muted on a loop with an unmute button. |
 | `src/index.css` | Theme tokens, dark mode, keyframes, and per-tool CSS such as `.md-doc`. |
 
 ## Persistence
@@ -76,7 +78,7 @@ Rules:
 
 ## Opening files from the computer
 
-- `public/manifest.webmanifest` makes the site installable and registers it for `.md` and `.markdown`. Once a user installs rawgrid from Chrome, double-clicking a file launches `/?/tools&file=new`. The action uses the `/?/` form so it skips the `404.html` redirect, which would lose the file.
+- `public/manifest.webmanifest` makes the site installable and registers it for `.md` and `.markdown`. Once a user installs Rawgrid from Chrome, double-clicking a file launches `/?/tools&file=new`. The action uses the `/?/` form so it skips the `404.html` redirect, which would lose the file.
 - `launch_handler` is `navigate-new`, so each file gets its own tab. Whether that is a normal tab or an app window is the user's choice in Chrome's app settings.
 - `main.tsx` waits for `prepareFileTab()` before the first render. It takes the handle from `launchQueue`, stores it in `app-state` under `file-tab:<id>`, and rewrites the URL to `?file=<id>`. The id is known before any hook runs, so hydration never reads another tab's state. The same file always gets the same id (`isSameEntry`), and only the 50 most recent files are kept, plus any with unsaved comments.
 - In a file tab, md-builder's own state is stored per file: `scopedToolKey("md-builder", id)` gives `md-builder@<id>`. Use it for any new md-builder state that belongs to one document. Without it, a reload would show whichever document was saved last in any tab.
@@ -110,11 +112,11 @@ Rules:
 
 ## MD Builder live mode
 
-- **Transport.** The agent starts `@rawgrid/client-mcp` over stdio. md builder connects to it over `ws://127.0.0.1:47821–47850` and registers the tools in `LIVE_TOOLS` (`constants.ts`). `use-live-mode.ts` owns the connection. Scanning starts only after the user opens the live panel or has connected before, so a fresh visitor never gets Chrome's local network prompt. Once enabled, it connects on its own only when exactly one free session has `isAgentActive` (the server's `lastAgentCallAt` is set). Every agent process loads the MCP config, including Claude Code's `claude bg-spare` background processes, which have no terminal and never call rawgrid, so idle sessions are only connected by hand. The exception is the session the user last connected to (`md-builder:live-session`), which is reconnected after a reload even while idle. Connected is not the same as engaged: every connect resets `agentStatus`, and until the agent calls this connection, the UI shows "waiting for" with a hollow dot. `isAgentActive` only means the session has ever used rawgrid, so it drives auto-connect, not the live indicator. The server also reports `host` (from `ps` ancestry: background daemon, an app's terminal, or unknown), and the panel orders sessions with `orderSessions` and labels them with `sessionLabel`, `sessionHostLabel` and `timeSince`. `name` is the chat's own name, read on every hello from Claude Code's `~/.claude/sessions/<pid>.json` for the nearest parent process that has one (`chat-name.ts`). That file is not a documented format, so anything unexpected means `null` and the panel falls back to the agent's name.
+- **Transport.** The agent starts `@rawgrid/client-mcp` over stdio. MD Builder connects to it over `ws://127.0.0.1:47821–47850` and registers the tools in `LIVE_TOOLS` (`constants.ts`). `use-live-mode.ts` owns the connection. Scanning starts only after the user opens the live panel or has connected before, so a fresh visitor never gets Chrome's local network prompt. Once enabled, it connects on its own only when exactly one free session has `isAgentActive` (the server's `lastAgentCallAt` is set). Every agent process loads the MCP config, including Claude Code's `claude bg-spare` background processes, which have no terminal and never call rawgrid, so idle sessions are only connected by hand. The exception is the session the user last connected to (`md-builder:live-session`), which is reconnected after a reload even while idle. Connected is not the same as engaged: every connect resets `agentStatus`, and until the agent calls this connection, the UI shows "waiting for" with a hollow dot. `isAgentActive` only means the session has ever used rawgrid, so it drives auto-connect, not the live indicator. The server also reports `host` (from `ps` ancestry: background daemon, an app's terminal, or unknown), and the panel orders sessions with `orderSessions` and labels them with `sessionLabel`, `sessionHostLabel` and `timeSince`. `name` is the chat's own name, read on every hello from Claude Code's `~/.claude/sessions/<pid>.json` for the nearest parent process that has one (`chat-name.ts`). That file is not a documented format, so anything unexpected means `null` and the panel falls back to the agent's name.
 - **Waking a chat.** An agent that ended its turn can't hear a comment, so the Claude Code plugin (`plugins/claude-code`, listed in `.claude-plugin/marketplace.json`) runs `hooks/wait.sh` in the background on `SessionStart` and after every `Stop`. The script finds the bridge its chat started and holds `GET /wait?pid=` open; when the bridge answers, it exits with code 2, which wakes the chat. `waker.ts` decides when: a comment the agent hasn't read (`attentionFrom` in `live-sync.ts`, unread means its seq is past `agentReadSeq`), after `WAKE_DELAY_MS`, once per comment. The wake text is fixed in `wake-prompt.ts` and the tab sends only numbers. Keep it that way, or a page could put text into someone's chat. Claude Code stops waking a chat after 8 wakes in a row without a tool call; answering a comment always calls one.
-- **The rules come with the document.** `get_document` returns `guide` (`agentGuide` in `utils.ts`), so nobody pastes a long prompt. A chat that can be woken is told to end its turn, any other to loop on `wait_for_activity`. `session.waitingSince` changes each time the hook starts waiting, which is how md builder knows the turn ended (`followSession` in `use-md-builder.ts`).
+- **The rules come with the document.** `get_document` returns `guide` (`agentGuide` in `utils.ts`), so nobody pastes a long prompt. A chat that can be woken is told to end its turn, any other to loop on `wait_for_activity`. `session.waitingSince` changes each time the hook starts waiting, which is how MD Builder knows the turn ended (`followSession` in `use-md-builder.ts`).
 - **Images.** The tab can't read the disk, so images go through the bridge (`packages/client-mcp/src/files.ts`), and only inside the agent's working folder. On connect and on every new document, `use-md-builder.ts` sends `locate` with the document's name and first line, and stores the answer as `documentPath`. When several files match, the bridge returns them as `candidates`, `add_image` answers `document_ambiguous` with the list, and the path the agent then passes as `documentPath` is remembered in `md-builder:document-paths` (keyed by name and first line) and sent as the `hint` on later lookups. `imageSources` lists the document's image links, `resolveImageSource` turns each into an absolute path next to the document, and `read-image` returns the bytes as base64, which become `blob:` URLs keyed by path. `renderMarkdown` takes the `source → url` map and shows alt text for anything missing. `add_image` stores `![alt](path relative to the document)` with spaces percent-encoded (`relativeImagePath`). Web images are never loaded, to keep "nothing leaves your machine" true. These messages need protocol version 2 (`canReadFiles`); against 0.1.x the tool answers `bridge_outdated`.
-- **One writer.** Only md builder writes the `.md` file. Agent calls change the document through `applyAgentCall` in `live-sync.ts`, and each applied call is written to disk straight away (`queueDiskWrite`), unless the file changed on disk, in which case the usual "changed on disk" button shows.
+- **One writer.** Only MD Builder writes the `.md` file. Agent calls change the document through `applyAgentCall` in `live-sync.ts`, and each applied call is written to disk straight away (`queueDiskWrite`), unless the file changed on disk, in which case the usual "changed on disk" button shows.
 - **Published and pending.** `syncRef` in `use-md-builder.ts` holds the published document (what the agent sees and the disk holds), the user's unsaved ops, and the activity log. While nothing is pending, `published` is `null` and means "same as the view". Every user edit goes through `commitUserOp`, so it is recorded as an op. Agent changes apply to the published document, and the pending ops are replayed on top with `rebasePending`. Ops that no longer apply land in `droppedNotes` with a reason.
 - **Live mode posts each change.** While connected, `commitUserOp` publishes every op right away and writes the file, so the agent hears about each comment as soon as it is posted. `publish()` turns pending ops into user events in the log and wakes every `wait_for_activity` call. Ops made before connecting stay pending until `⌘S`, which publishes even without a file handle.
 - **Rules live in `live-sync.ts` and are pure.** Every rejection has a reason the agent can act on (`unknown_thread`, `thread_resolved`, `new_activity`, `not_found`, `ambiguous`, `overlaps_thread`, `contains_markup`, `crosses_block`, `empty_text`). `live-sync.test.ts` includes an interleaving fuzz test; add a case there for any new rule.
@@ -122,13 +124,13 @@ Rules:
 - **New-note styling must not mix the two user colors.** Primary and secondary can be any combination, so the highlight dims every non-new note in the sidebar while anything is new (`text-muted-foreground`), fills the reply marker, flashes a foreground wash once (`md-arrive`) and shows a dot mixed from primary and a fixed red (`md-unread-dot`). No backgrounds built from secondary.
 - **New notes.** Keys come from `noteKeyFor` (quote, first note, note index), not from thread ids, so they survive a page reload. A refresh replaces the set with `addedNoteKeys(before, after)`. In live mode the first agent reply or comment after a save replaces the set, and later ones in the same round add to it.
 - **Agent notes** are stored with an `agent:` prefix, which `authorOf` reads back as the author.
-- **Note times live in the note.** A note may end with `<!--rg:<ISO time>-->`. `splitNoteTime` reads it, `withNoteTime` writes it, and agent text has any marker stripped before md builder adds its own. Display and edit always use the split text. Notes render through `renderMarkdown` as `.md-doc.md-note`.
+- **Note times live in the note.** A note may end with `<!--rg:<ISO time>-->`. `splitNoteTime` reads it, `withNoteTime` writes it, and agent text has any marker stripped before MD Builder adds its own. Display and edit always use the split text. Notes render through `renderMarkdown` as `.md-doc.md-note`.
 - **`renderMarkdown` refuses unsafe link targets.** `javascript:`, `vbscript:` and `data:` links (ignoring case and control characters) render as their text. Keep it that way: notes from agents go through the same renderer.
 - **Only the user resolves threads.** The agent has `apply_change` (rewrite a thread's quoted text, thread stays open) but no resolve tool, and the brief and the live guide say so. Resolving is the user op `resolve`; reopening is `restore`, placed with `reopenRange`. Resolved threads are kept per document name in the `md-builder:resolved` tool state and shown in the sidebar's resolved tab.
 - **Reloads change seq and ids.** Each page load starts `seq` at `Date.now()` (`firstSeq`). A `wait_for_activity` with an older `sinceSeq` returns `reloaded: true`, and an `apply_change` with an older `baseSeq` is rejected as `stale_seq`, so the agent re-reads thread ids instead of writing to the wrong thread.
 - **Connecting publishes.** `useLiveMode` calls `onConnected`, which publishes unsaved ops so the agent's view matches the user's, and marks every thread whose last note is the user's as waiting for an answer (`unansweredThreadSeqs`).
 - **Placeholder replies.** `publish()` records each thread the user commented, replied or edited in (`pendingReplySeqs`, thread id → event seq) while live. The thread renders a `PendingAgentNote` in the slot keyed `notes.length`, which is exactly the key the agent's real reply will get, so React reuses the element and only the text changes. Entries clear when the agent replies there, when the user resolves the thread, or when the agent calls `wait_for_activity` with a `sinceSeq` past that event. The placeholder's entrance waits `PENDING_REPLY_DELAY_S`.
-- **The server's tool list is stable.** `advertise()` only announces a change when a tab registers a different set of tools, and the last set stays listed while the tab is away. Removing tools during a reload made agents conclude md builder was gone and stop.
+- **The server's tool list is stable.** `advertise()` only announces a change when a tab registers a different set of tools, and the last set stays listed while the tab is away. Removing tools during a reload made agents conclude MD Builder was gone and stop.
 - **Engaged decays.** `handleAgentCall` counts calls in flight; when none are left, `isAgentAway` turns on after `agentAwayMs` (2 minutes), and the UI goes back to "waiting for" with an "isn't listening" hint. A chat that starts waiting to be woken clears that timer.
 - **Agent status** comes from the calls themselves: `wait_for_activity` shows "waiting", other calls show "thinking", and `set_status` shows the agent's own words. It never sees the model's reasoning; MCP only sees tool calls.
 - **Discovery uses `fetch`, not WebSockets.** Chrome lets only one WebSocket per host be connecting at a time, and refused ports take seconds, so scanning the ports with sockets timed out. The server answers `GET /hello` for allowed origins; the tab probes with a `no-cors` fetch, then `/hello`, and falls back to a socket greeting for 0.1.0 servers.
@@ -146,22 +148,35 @@ Rules:
 
 ## Command palette
 
-`COMMANDS` is a hard-coded list. `rankCommands` in `command-search.ts` scores each whitespace token against group words and label words: whole word beats prefix, group beats label, substring and single-word fuzzy subsequence come last, and earlier tokens weigh more. "md play" therefore lists the md builder commands before timer play. Tokens under three characters never fuzzy-match. `toolForCommand` maps a command prefix to a tool id for the focus rule, so a new tool's command prefix must be added to `TOOL_BY_COMMAND_PREFIX`.
+`COMMANDS` is built from `COMMAND_ACTIONS` (id, command, payload) and `COMMAND_COPY` (label, group, param) in `src/copy/command-palette.ts`. An action whose id has no copy fails the type-check. `rankCommands` in `command-search.ts` scores each whitespace token against group words and label words: whole word beats prefix, group beats label, substring and single-word fuzzy subsequence come last, and earlier tokens weigh more. "md play" therefore lists the MD Builder commands before timer play. Tokens under three characters never fuzzy-match. `toolForCommand` maps a command prefix to a tool id for the focus rule, so a new tool's command prefix must be added to `TOOL_BY_COMMAND_PREFIX`.
 
 ## Blueprint for a new tool
 
 1. Create `src/tools/<id>/<id>.tsx` exporting `<Pascal>Tool`. Components only render. Put small private subcomponents below the main export in the same file.
 2. Create `src/tools/<id>/lib/`:
-   - `constants.ts`: a config interface plus an `UPPER_SNAKE` config object, option lists, defaults, and every user-facing string in an `as const` object.
+   - `constants.ts`: a config interface plus an `UPPER_SNAKE` config object, option lists and defaults. Text goes in `src/copy/<id>.ts`, not here.
    - `use-<id>.ts`: all state, effects and persistence. Returns `{ state, ...handlers }` with `state` typed as `<Pascal>State`.
    - `use-<id>-commands.ts`: `use<Pascal>WithCommands()` wraps the base hook and subscribes to command-bus strings in an effect with no dependency array, returning the unsubscribe functions.
    - `utils.ts`: pure functions. This is what gets unit tests.
 3. Import the commands hook into the component under the base name: `import { useXWithCommands as useX } from "@/tools/x/lib/use-x-commands"`.
-4. Register it in `src/lib/tool-registry.tsx`: extend `ToolId`, import the component, add `{ name, description, component }`. `name` is Title Case, `description` is a short lowercase phrase shown in the top bar on hover.
+4. Register it in `src/lib/tool-registry.tsx`: extend `ToolId`, import the component, add the name and summary to `TOOL_COPY` in `src/copy/tools.ts`, and add `{ ...TOOL_COPY["<id>"], component }`. The one summary is used by the top bar hover hint, the help popover and the landing page.
 5. Add the id to `DEFAULT_TOOLS_BY_SLOT` and a `{ kind: "slot", slot: N, size, minSize }` node in `GRID_TREE`. Add `N` to `DEFAULT_HIDDEN_SLOTS` to hide it by default.
-6. Add entries to `COMMANDS` in `command-palette.tsx`. Ids are `<id>-<action>`, command strings are `<id>:<action>`, labels and groups are lowercase.
-7. Add a card to `TOOLS` in `src/pages/landing.tsx` with a lucide icon, and a row to the README table.
-8. The tool fills a panel. Its root is `flex h-full w-full flex-col`, usually with `overflow-hidden`. The header bar is `h-8 border-b border-border px-1 gap-1` with `data-overflow-tooltip`, starting with `ToolInfo` and ending with `FontSizeButtons` in an `ml-auto` span. Meta labels are `font-mono text-10 text-muted-foreground`. Error strips are `bg-destructive/10 text-destructive`. All UI copy is lowercase.
+6. Add the labels to `COMMAND_COPY` in `src/copy/command-palette.ts` and the matching entries to `COMMAND_ACTIONS` in `command-palette.tsx`. Ids are `<id>-<action>`, command strings are `<id>:<action>`.
+7. Add the id and a lucide icon to `TOOLS` in `src/pages/landing.tsx`, and a row to the README table.
+8. The tool fills a panel. Its root is `flex h-full w-full flex-col`, usually with `overflow-hidden`. The header bar is `h-8 border-b border-border px-1 gap-1` with `data-overflow-tooltip`, starting with `ToolInfo` and ending with `FontSizeButtons` in an `ml-auto` span. Meta labels are `font-mono text-10 text-muted-foreground`. Error strips are `bg-destructive/10 text-destructive`.
+
+### UI copy
+
+All text a user can see or hear from a screen reader lives in `src/copy/`, one file per area or tool. Components read it from there and never type text inline.
+
+- **Sentence case** for everything: `Copy key`, `Edit spaces`, `Toggle JSON mode`. Tool names are Title Case: `JSON Prettify`, `MD Builder`.
+- Spell names the way their owners do: JSON, JWT, URL, Base64, UTF-8, RGB, OKLCH, Markdown, CriticMarkup, GitHub, YouTube, Claude Code. The product is `Rawgrid`, from `BRAND_COPY.name`. The npm package, the MCP server name and the storage keys stay `rawgrid`, because they are identifiers.
+- Full sentences end with a period. Labels, hints and other fragments do not. Use `…`, not three dots.
+- Text used by more than one area goes in `common.ts` or `brand.ts`. A tool's own text goes in its own file.
+- Text with a value in it is a function: `noteCount: (count: number) => ...`. Do not join pieces of text in a component.
+- Do not change case at runtime with `toLowerCase()` or `toUpperCase()`. Write the text the way it should show.
+- Text for agents (prompts, guides, rejection messages) is in `md-builder-agent.ts`. The `agent:` prefix in a saved note is part of the file format and stays lowercase; `noteForDisplay` shows it as `Agent:`.
+- ESLint rejects text typed into `.tsx` files. `src/copy/copy.test.ts` checks every copy file for casing, and that the page title and `manifest.webmanifest` match `brand.ts`.
 
 Style rules that apply everywhere:
 
@@ -169,7 +184,7 @@ Style rules that apply everywhere:
 - Tool header bars carry `data-overflow-tooltip`. To let a header label shrink, give the item `min-w-0 shrink` and put its text in a `truncate` span. Buttons are `shrink-0` by default. Cut-off text in the area then shows its full text in an instant tooltip.
 
 - No code comments. Names carry the meaning.
-- Named exports only. Files and folders are kebab-case. Imports use `@/` paths and are ordered React, third party, `@/components`, `@/lib`, `@/tools`.
+- Named exports only. Files and folders are kebab-case. Imports use `@/` paths and are ordered React, third party, `@/components`, `@/copy`, `@/lib`, `@/tools`.
 - `.tsx` files export only components. Hooks and constants live in `.ts` files, or Fast Refresh breaks.
 - Never import `react-resizable-panels` directly. Use `@/components/ui/resizable`.
 - Numeric sizes on `ResizablePanel` are pixels in v4. Always pass strings like `"50%"`.
@@ -197,5 +212,6 @@ Style rules that apply everywhere:
 - **File handles are structured-cloneable.** `FileSystemFileHandle` and `File` can be stored in `app-state` directly. Permission to read a stored handle must be re-requested after a reload.
 - **The build base path is `/rawgrid-client/`.** Dev server URLs include it.
 - **The repo root is a Yarn workspace root.** `packages/*` are workspaces. The app itself stays the root package, so `yarn dev`, `yarn build` and the Pages deploy are unchanged. Vitest runs `packages/*/src/**/*.test.ts` too.
+- **Grid panels need `min-w-0`.** react-resizable-panels wraps panel content in a flex item that grows to fit its content, so a wide toolbar pushes the whole tool past its space and the right edge is cut off. `App.tsx` passes `className="min-w-0"` to every grid panel.
 - **zod 4 `discriminatedUnion` needs unique discriminator values.** Two `result` shapes under one `type` made every message fail to parse. The client-mcp protocol uses `z.union` for that reason.
 - **Live tool calls must answer within 120 seconds**, the server's call timeout. `wait_for_activity` is capped at 50 seconds for that reason, and the agent is told to call it again.

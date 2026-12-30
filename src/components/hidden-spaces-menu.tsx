@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SHELL_COPY } from "@/copy/shell";
 import type { ToolsBySlot } from "@/lib/layout-config";
 import { TOOL_REGISTRY } from "@/lib/tool-registry";
 
@@ -30,10 +31,7 @@ export function HiddenSpacesMenu({
         render={
           <Button size="xs" variant="outline">
             <EyeOff />
-            <span>
-              {hiddenSlots.length} hidden{" "}
-              {hiddenSlots.length === 1 ? "space" : "spaces"}
-            </span>
+            <span>{SHELL_COPY.hiddenSpaces(hiddenSlots.length)}</span>
           </Button>
         }
       />

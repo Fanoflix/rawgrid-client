@@ -1,3 +1,4 @@
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
 import { sortComments } from "@/tools/md-builder/lib/critic-markup";
 
@@ -119,7 +120,7 @@ function startsBlock(text: string) {
 }
 
 function pointMarker(id: number) {
-  return `<span class="${POINT_CLASS}" ${COMMENT_ID_ATTR}="${id}" title="comment">${POINT_ICON}</span>`;
+  return `<span class="${POINT_CLASS}" ${COMMENT_ID_ATTR}="${id}" title="${MD_BUILDER_COPY.comment}">${POINT_ICON}</span>`;
 }
 
 function textSpan(
@@ -356,7 +357,7 @@ function renderInline(
             const url = context.images.get(imageSourceOf(text.slice(closeBracket + 2, closeParen)));
             html += url
               ? `<img class="md-image" src="${escapeAttribute(url)}" alt="${escapeAttribute(alt)}">`
-              : `<span class="md-img">${escapeHtml(alt || "image")}</span>`;
+              : `<span class="md-img">${escapeHtml(alt || MD_BUILDER_COPY.imageFallback)}</span>`;
             index = closeParen + 1;
             plainFrom = index;
             continue;

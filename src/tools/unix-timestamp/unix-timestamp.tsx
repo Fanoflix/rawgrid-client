@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/select";
 import { CopyButton } from "@/components/copy-button";
 import { Input } from "@/components/ui/input";
+import { UNIX_TIMESTAMP_COPY } from "@/copy/unix-timestamp";
 import { cn } from "@/lib/utils";
 import { useUnixTimestampWithCommands as useUnixTimestamp } from "@/tools/unix-timestamp/lib/use-unix-timestamp-commands";
 
@@ -18,6 +19,10 @@ export function UnixTimestampTool() {
     handleInputChange,
     handleFormatChange,
   } = useUnixTimestamp();
+  const formatItems = formatOptions.map((option) => ({
+    value: option.id,
+    label: option.label,
+  }));
 
   return (
     <div className="flex h-full w-full flex-col gap-0">
@@ -28,15 +33,16 @@ export function UnixTimestampTool() {
         <Input
           value={state.input}
           onChange={handleInputChange}
-          placeholder="unix timestamp"
+          placeholder={UNIX_TIMESTAMP_COPY.inputPlaceholder}
           className="h-full min-w-0 flex-1 rounded-none px-1 font-mono"
         />
         <Select
           value={state.format}
+          items={formatItems}
           onValueChange={(value) => handleFormatChange(value ?? "date-string")}
         >
           <SelectTrigger size="xs" className="border-border bg-background">
-            <SelectValue placeholder="format" />
+            <SelectValue placeholder={UNIX_TIMESTAMP_COPY.formatPlaceholder} />
           </SelectTrigger>
           <SelectContent>
             {formatOptions.map((option) => (
@@ -48,8 +54,16 @@ export function UnixTimestampTool() {
         </Select>
       </div>
       <div className="flex flex-1 flex-col gap-0">
-        <TimestampOutputRow label="gmt tz" value={output.gmt} />
-        <TimestampOutputRow label="local tz" value={output.local} />
+        <TimestampOutputRow
+          label={UNIX_TIMESTAMP_COPY.gmt}
+          copyLabel={UNIX_TIMESTAMP_COPY.copyGmt}
+          value={output.gmt}
+        />
+        <TimestampOutputRow
+          label={UNIX_TIMESTAMP_COPY.local}
+          copyLabel={UNIX_TIMESTAMP_COPY.copyLocal}
+          value={output.local}
+        />
         <PrettyDateOutputRow
           date={output.prettyDate}
           time={output.prettyTime}
@@ -62,6 +76,7 @@ export function UnixTimestampTool() {
 
 interface TimestampOutputRowProps {
   label: string;
+  copyLabel: string;
   value: string;
   className?: string;
 }
@@ -87,7 +102,7 @@ function PrettyDateOutputRow({
         displayValue
       )}
       <div className="font-sans absolute right-1 top-1 flex gap-0 opacity-0 transition-opacity group-hover:opacity-100">
-        <CopyButton value={displayValue} ariaLabel={`copy pretty date`} />
+        <CopyButton value={displayValue} ariaLabel={UNIX_TIMESTAMP_COPY.copyPrettyDate} />
       </div>
     </div>
   );
@@ -95,6 +110,7 @@ function PrettyDateOutputRow({
 
 function TimestampOutputRow({
   label,
+  copyLabel,
   value,
   className,
 }: TimestampOutputRowProps) {
@@ -108,7 +124,7 @@ function TimestampOutputRow({
       <span className="text-muted-foreground bg-accent/50 p-1">{label}</span>{" "}
       {value}
       <div className="font-sans absolute right-1 top-1 flex gap-0 opacity-0 transition-opacity group-hover:opacity-100">
-        <CopyButton value={value} ariaLabel={`copy ${label}`} />
+        <CopyButton value={value} ariaLabel={copyLabel} />
       </div>
     </div>
   );

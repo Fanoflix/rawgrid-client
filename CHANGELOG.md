@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.1
+
+### Text and capitalization
+
+- The whole app now uses normal capitalization. Buttons, hints, menus and messages start with a capital letter, and names are spelled properly: JSON, Base64, Markdown, GitHub. The product name shows as Rawgrid.
+- Each tool has one description, shown the same way in the top bar, its help popover and the landing page. Each used to have its own.
+- Shorter labels: "Add text area" is now "Add note", and "upload md" is now "Upload".
+- The Format and Indent menus show the name of the picked option, such as "2 spaces".
+
+### Fixes
+
+- A tool's right edge is no longer cut off when its toolbar is wider than its space. This hid buttons in Stacked Textareas on smaller screens.
+- The landing page's top bar fits on phones. Its theme button was cut off on screens narrower than 390px.
+
+### Development
+
+- `yarn dev` now serves the app at `http://rawgrid.localhost:3500/rawgrid-client/`. Live mode on that address needs `@rawgrid/client-mcp` 0.4.1.
+
 ## 1.5.0
 
 ### MD Builder live mode

@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { JsonEditor, type JsonEditorHandle } from "@/components/json-editor";
+import { JSON_PRETTIFY_COPY } from "@/copy/json-prettify";
 import { cn } from "@/lib/utils";
 import type { IndentId } from "@/tools/json-prettify/lib/constants";
 import { formatBytes } from "@/tools/json-prettify/lib/utils";
@@ -37,9 +38,13 @@ export function JsonPrettifyTool() {
     decreaseFont,
   } = useJsonPrettify();
 
+  const indentItems = indentOptions.map((option) => ({
+    value: option.id,
+    label: option.label,
+  }));
   const isMinified = state.mode === "minified";
   const statsLabel = state.output
-    ? `${state.stats.lines} lines | ${formatBytes(state.stats.bytes)}`
+    ? JSON_PRETTIFY_COPY.stats(state.stats.lines, formatBytes(state.stats.bytes))
     : "";
 
   return (
@@ -48,15 +53,11 @@ export function JsonPrettifyTool() {
         data-overflow-tooltip
         className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo
-          name="json prettify"
-          description="format messy json, or squash it back down."
-          triggerText="help"
-          detailed="both panes are editable — type in either one and the other rebuilds shortly after you stop. pick an indent, toggle minify to strip whitespace, or sort keys a-z. parse errors point at the line and column."
-        />
+        <ToolInfo toolId="json-prettify" detailed={JSON_PRETTIFY_COPY.help} />
 
         <Select
           value={state.indent}
+          items={indentItems}
           onValueChange={(value) =>
             handleIndentChange((value ?? "2") as IndentId)
           }
@@ -65,7 +66,7 @@ export function JsonPrettifyTool() {
             size="xs"
             className="border-border bg-background"
           >
-            <SelectValue placeholder="indent" />
+            <SelectValue placeholder={JSON_PRETTIFY_COPY.indentPlaceholder} />
           </SelectTrigger>
           <SelectContent>
             {indentOptions.map((option) => (
@@ -84,7 +85,7 @@ export function JsonPrettifyTool() {
           aria-pressed={isMinified}
           className="min-w-0 shrink"
         >
-          <span className="truncate">minify</span>
+          <span className="truncate">{JSON_PRETTIFY_COPY.minify}</span>
         </Button>
 
         <Button
@@ -95,7 +96,7 @@ export function JsonPrettifyTool() {
           aria-pressed={state.sortKeys}
           className="min-w-0 shrink"
         >
-          <span className="truncate">sort keys</span>
+          <span className="truncate">{JSON_PRETTIFY_COPY.sortKeys}</span>
         </Button>
 
         {state.isPending && (
@@ -103,7 +104,7 @@ export function JsonPrettifyTool() {
             role="status"
             className="min-w-0 truncate font-mono text-10 text-muted-foreground"
           >
-            syncing…
+            {JSON_PRETTIFY_COPY.syncing}
           </span>
         )}
 
@@ -116,14 +117,15 @@ export function JsonPrettifyTool() {
         <ResizablePanelGroup direction="horizontal" className="h-full w-full">
           <ResizablePanel defaultSize="50%" minSize="20%">
             <JsonPane
-              label="input"
+              label={JSON_PRETTIFY_COPY.input}
               value={state.input}
               onChange={handleInputChange}
-              placeholder="paste json"
+              placeholder={JSON_PRETTIFY_COPY.inputPlaceholder}
               error={state.inputError}
               fontSize={state.fontSize}
               isStale={state.isPending && state.source !== "input"}
-              copyLabel="copy input json"
+              copyLabel={JSON_PRETTIFY_COPY.copyInput}
+              clearLabel={JSON_PRETTIFY_COPY.clearInput}
             />
           </ResizablePanel>
 
@@ -131,15 +133,16 @@ export function JsonPrettifyTool() {
 
           <ResizablePanel defaultSize="50%" minSize="20%">
             <JsonPane
-              label={isMinified ? "minified" : "prettified"}
+              label={isMinified ? JSON_PRETTIFY_COPY.minified : JSON_PRETTIFY_COPY.prettified}
               info={statsLabel}
               value={state.output}
               onChange={handleOutputChange}
-              placeholder="formatted json"
+              placeholder={JSON_PRETTIFY_COPY.outputPlaceholder}
               error={state.outputError}
               fontSize={state.fontSize}
               isStale={state.isPending && state.source !== "output"}
-              copyLabel="copy formatted json"
+              copyLabel={JSON_PRETTIFY_COPY.copyOutput}
+              clearLabel={JSON_PRETTIFY_COPY.clearOutput}
               className="border-l border-border"
             />
           </ResizablePanel>
@@ -159,6 +162,7 @@ interface JsonPaneProps {
   fontSize: number;
   isStale: boolean;
   copyLabel: string;
+  clearLabel: string;
   className?: string;
 }
 
@@ -172,6 +176,7 @@ function JsonPane({
   fontSize,
   isStale,
   copyLabel,
+  clearLabel,
   className,
 }: JsonPaneProps) {
   const editorRef = useRef<JsonEditorHandle>(null);
@@ -184,7 +189,7 @@ function JsonPane({
           variant="outline"
           size="icon-xs"
           onClick={() => editorRef.current?.clear()}
-          aria-label={`clear ${label}`}
+          aria-label={clearLabel}
         >
           <X className="size-3" />
         </Button>

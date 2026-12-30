@@ -5,9 +5,10 @@ import { FontSizeButtons } from "@/components/font-size-buttons";
 import { Hint } from "@/components/hint";
 import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
+import { DIFFER_COPY } from "@/copy/differ";
 import { cn } from "@/lib/utils";
 import type { DiffSide } from "@/tools/differ/lib/constants";
-import { DIFF_SIDES, DIFFER_COPY } from "@/tools/differ/lib/constants";
+import { DIFF_SIDES } from "@/tools/differ/lib/constants";
 import type { SideErrors } from "@/tools/differ/lib/use-differ";
 import type { DiffSummary } from "@/tools/differ/lib/utils";
 import { describeChangePosition } from "@/tools/differ/lib/utils";
@@ -41,12 +42,7 @@ export function DifferTool() {
         data-overflow-tooltip
         className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo
-          name={DIFFER_COPY.name}
-          description={DIFFER_COPY.description}
-          triggerText={DIFFER_COPY.helpTrigger}
-          detailed={DIFFER_COPY.help}
-        />
+        <ToolInfo toolId="differ" detailed={DIFFER_COPY.help} />
 
         <ToggleButton
           label={DIFFER_COPY.json}
@@ -210,7 +206,6 @@ interface SideHeaderProps {
 }
 
 function SideHeader({ side, value, onClear }: SideHeaderProps) {
-  const label = DIFFER_COPY.sideLabels[side];
   return (
     <div
       className={cn(
@@ -219,21 +214,21 @@ function SideHeader({ side, value, onClear }: SideHeaderProps) {
       )}
     >
       <span className="truncate bg-accent/50 p-1 font-mono text-10 text-muted-foreground">
-        {label}
+        {DIFFER_COPY.sideLabels[side]}
       </span>
       <span className="ml-auto flex shrink-0 gap-0">
         <CopyButton
           value={value}
-          ariaLabel={`${DIFFER_COPY.copySide} ${label}`}
+          ariaLabel={DIFFER_COPY.copySide[side]}
           isIconOnly
         />
-        <Hint label={`${DIFFER_COPY.clearSide} ${label}`}>
+        <Hint label={DIFFER_COPY.clearSide[side]}>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
             onClick={onClear}
-            aria-label={`${DIFFER_COPY.clearSide} ${label}`}
+            aria-label={DIFFER_COPY.clearSide[side]}
             className="text-muted-foreground"
           >
             <X />

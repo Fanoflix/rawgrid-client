@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import { TOOL_COPY, type ToolCopy } from "@/copy/tools";
 import { Base64Tool } from "@/tools/base64/base64";
 import { ColorPickerTool } from "@/tools/color-picker/color-picker";
 import { DifferTool } from "@/tools/differ/differ";
@@ -27,74 +28,23 @@ export type ToolId =
   | "md-builder"
   | "differ";
 
-export interface ToolEntry {
-  name: string;
-  /** A handful of words, shown in the top bar while the tool is hovered. */
-  description: string;
+export interface ToolEntry extends ToolCopy {
   component: ComponentType;
 }
 
 export const TOOL_REGISTRY: Record<ToolId, ToolEntry> = {
-  "unix-timestamp": {
-    name: "Unix Timestamp",
-    description: "convert epoch seconds to readable dates",
-    component: UnixTimestampTool,
-  },
-  timer: {
-    name: "Timer",
-    description: "countdown with progress bar and alarm",
-    component: TimerTool,
-  },
-  "jwt-decoder": {
-    name: "JWT Decoder",
-    description: "decode a token's header and payload",
-    component: JwtDecoderTool,
-  },
-  "color-picker": {
-    name: "Color Picker",
-    description: "pick a color, copy hex, rgb or hsl",
-    component: ColorPickerTool,
-  },
-  "video-player": {
-    name: "Video Player",
-    description: "play a local video file",
-    component: VideoPlayerTool,
-  },
-  "youtube-player": {
-    name: "YouTube Player",
-    description: "paste a link and watch inline",
-    component: YouTubePlayerTool,
-  },
-  "stacked-textareas": {
-    name: "Stacked Textareas",
-    description: "scratch notes across stackable text areas",
-    component: StackedTextareasTool,
-  },
-  "json-search": {
-    name: "JSON Search",
-    description: "find keys and values inside json",
-    component: JsonSearchTool,
-  },
-  base64: {
-    name: "Base64",
-    description: "encode and decode base64 both ways",
-    component: Base64Tool,
-  },
-  "json-prettify": {
-    name: "JSON Prettify",
-    description: "format, minify and sort json keys",
-    component: JsonPrettifyTool,
-  },
-  "md-builder": {
-    name: "MD Builder",
-    description: "review a markdown file with comments for your agent",
-    component: MdBuilderTool,
-  },
-  differ: {
-    name: "Differ",
-    description: "compare two texts side by side",
-    component: DifferTool,
-  },
+  "unix-timestamp": { ...TOOL_COPY["unix-timestamp"], component: UnixTimestampTool },
+  timer: { ...TOOL_COPY.timer, component: TimerTool },
+  "jwt-decoder": { ...TOOL_COPY["jwt-decoder"], component: JwtDecoderTool },
+  "color-picker": { ...TOOL_COPY["color-picker"], component: ColorPickerTool },
+  "video-player": { ...TOOL_COPY["video-player"], component: VideoPlayerTool },
+  "youtube-player": { ...TOOL_COPY["youtube-player"], component: YouTubePlayerTool },
+  "stacked-textareas": { ...TOOL_COPY["stacked-textareas"], component: StackedTextareasTool },
+  "json-search": { ...TOOL_COPY["json-search"], component: JsonSearchTool },
+  base64: { ...TOOL_COPY.base64, component: Base64Tool },
+  "json-prettify": { ...TOOL_COPY["json-prettify"], component: JsonPrettifyTool },
+  "md-builder": { ...TOOL_COPY["md-builder"], component: MdBuilderTool },
+  differ: { ...TOOL_COPY.differ, component: DifferTool },
 };
 
 export const ALL_TOOL_IDS = Object.keys(TOOL_REGISTRY) as ToolId[];

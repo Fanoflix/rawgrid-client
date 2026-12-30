@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
 import {
   exportCriticMarkup,
   parseCriticMarkup,
@@ -14,9 +15,9 @@ import {
   documentSnapshot,
   imageRequestFrom,
   eventForAgent,
-  DROPPED_TEXT,
   emptyLog,
   mapPendingThroughChange,
+  noteForDisplay,
   noteKeyFor,
   parseThreadKey,
   publishUserChanges,
@@ -70,6 +71,8 @@ describe("thread keys and authors", () => {
     expect(authorOf("Agent:sure")).toBe("agent");
     expect(authorOf("why?")).toBe("user");
     expect(agentNote("agent: done")).toBe("agent: done");
+    expect(noteForDisplay("agent: done")).toBe("Agent: done");
+    expect(noteForDisplay("why agent: x?")).toBe("why agent: x?");
   });
 });
 
@@ -119,7 +122,7 @@ describe("agent calls", () => {
     expect(applyAgentCall(view, log, { ...change, baseSeq: log.seq }).ok).toBe(true);
   });
 
-  it("refuses a change based on a seq from before md builder reloaded", () => {
+  it("refuses a change based on a seq from before MD Builder reloaded", () => {
     const reloaded = emptyLog(1000);
     expect(
       applyAgentCall(BASE, reloaded, { tool: "apply_change", threadId: "t1", baseSeq: 3, replacement: "x" })
@@ -183,7 +186,7 @@ describe("unsaved user changes on top of agent changes", () => {
     const pending: UserOp[] = [{ kind: "reply", threadId: 1, note: "mine" }];
     const withoutThread = applyUserOp(BASE, { kind: "resolve", threadId: 1 })!;
     const rebased = rebasePending(withoutThread, pending);
-    expect(rebased.dropped).toEqual([{ op: pending[0], text: "mine", reason: DROPPED_TEXT.threadGone }]);
+    expect(rebased.dropped).toEqual([{ op: pending[0], text: "mine", reason: MD_BUILDER_COPY.fragments.droppedReasons.threadGone }]);
   });
 
   it("keeps an unsaved reply when the agent changes that thread's quoted text", () => {
@@ -214,7 +217,7 @@ describe("unsaved user changes on top of agent changes", () => {
     const agent = applyOk(BASE, emptyLog(), { tool: "edit_text", old: "Upload", new: "Send" });
     const mapped = mapPendingThroughChange(pending, agent.change!);
     expect(mapped.pending).toEqual([]);
-    expect(mapped.dropped[0].reason).toBe(DROPPED_TEXT.textChanged);
+    expect(mapped.dropped[0].reason).toBe(MD_BUILDER_COPY.fragments.droppedReasons.textChanged);
   });
 
   it("renumbers an unsaved comment whose id the agent took, and follows replies to it", () => {
@@ -475,7 +478,7 @@ describe("add_image", () => {
       after: "x",
       documentPath: null,
     });
-    expect(imageRequestFrom({ after: "x" })).toBe("missing or invalid argument: path");
+    expect(imageRequestFrom({ after: "x" })).toBe("Missing or invalid argument: path");
   });
 });
 

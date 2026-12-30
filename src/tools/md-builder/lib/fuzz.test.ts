@@ -147,7 +147,7 @@ describe("fuzz: command search", () => {
     const random = makeRandom(99);
     const commands = [
       { label: "play", group: "timer" },
-      { label: "paste markdown", group: "md builder" },
+      { label: "Paste Markdown", group: "MD Builder" },
       { label: "prettify json", group: "json prettify" },
       { label: "dark mode", group: "theme" },
     ];

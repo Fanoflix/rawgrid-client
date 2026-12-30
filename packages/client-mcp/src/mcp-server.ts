@@ -9,7 +9,7 @@ import {
 import type { Bridge } from "./bridge.js";
 import type { CallOutcome } from "./protocol.js";
 
-export const SERVER_INFO = { name: "rawgrid", version: "0.4.0" } as const;
+export const SERVER_INFO = { name: "rawgrid", version: "0.4.1" } as const;
 
 const BUILT_IN_TOOLS = {
   status: "client_status",
@@ -22,9 +22,9 @@ const BUILT_IN_TOOL_NAMES: readonly string[] = Object.values(BUILT_IN_TOOLS);
 function instructionsFor(bridge: Bridge) {
   const { id, cwd } = bridge.session();
   return [
-    "This server connects you to a rawgrid browser tab, such as md builder. The tab offers its own tools once the user connects it.",
-    `If ${BUILT_IN_TOOLS.status} says no tab is connected, ask the user to open md builder in rawgrid, click live, and connect to session ${id} (${cwd}).`,
-    "When md builder is connected and the user asks for a review, or you are woken because they commented, call get_document and follow the guide in its answer: it holds the user's rules for answering comments.",
+    "This server connects you to a Rawgrid browser tab, such as MD Builder. The tab offers its own tools once the user connects it.",
+    `If ${BUILT_IN_TOOLS.status} says no tab is connected, ask the user to open MD Builder in Rawgrid, click Live, and connect to session ${id} (${cwd}).`,
+    "When MD Builder is connected and the user asks for a review, or you are woken because they commented, call get_document and follow the guide in its answer: it holds the user's rules for answering comments.",
     `If the tab's tools do not show up in your tool list, use ${BUILT_IN_TOOLS.list} and ${BUILT_IN_TOOLS.call} instead.`,
   ].join(" ");
 }
@@ -34,19 +34,19 @@ function builtInTools(): Tool[] {
     {
       name: BUILT_IN_TOOLS.status,
       description:
-        "Shows whether a rawgrid tab is connected to this session, which tools it offers, and how the user connects one.",
+        "Shows whether a Rawgrid tab is connected to this session, which tools it offers, and how the user connects one.",
       inputSchema: { type: "object", properties: {} },
     },
     {
       name: BUILT_IN_TOOLS.list,
       description:
-        "Lists the tools the connected rawgrid tab offers, with their input schemas. Use it only if those tools are missing from your tool list.",
+        "Lists the tools the connected Rawgrid tab offers, with their input schemas. Use it only if those tools are missing from your tool list.",
       inputSchema: { type: "object", properties: {} },
     },
     {
       name: BUILT_IN_TOOLS.call,
       description:
-        "Calls one of the connected rawgrid tab's tools by name. Use it only if that tool is missing from your tool list.",
+        "Calls one of the connected Rawgrid tab's tools by name. Use it only if that tool is missing from your tool list.",
       inputSchema: {
         type: "object",
         properties: {
@@ -81,7 +81,7 @@ function statusOf(bridge: Bridge) {
     tools: bridge.tools().map((tool) => tool.name),
     howToConnect: bridge.isConnected()
       ? null
-      : `open md builder in rawgrid, click live, and connect to session ${session.id} (${session.cwd}).`,
+      : `Open MD Builder in Rawgrid, click Live, and connect to session ${session.id} (${session.cwd}).`,
   };
 }
 

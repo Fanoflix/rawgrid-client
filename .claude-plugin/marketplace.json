@@ -1,6 +1,6 @@
 {
   "name": "rawgrid",
-  "description": "Plugins for rawgrid, a small toolbox in the browser.",
+  "description": "Plugins for Rawgrid, a small toolbox in the browser.",
   "owner": {
     "name": "Fanoflix",
     "url": "https://github.com/Fanoflix"
@@ -9,7 +9,7 @@
     {
       "name": "rawgrid",
       "source": "./plugins/claude-code",
-      "description": "Connects your chats to rawgrid's md builder and wakes a chat when you comment on its document."
+      "description": "Connects your chats to Rawgrid's MD Builder and wakes a chat when you comment on its document."
     }
   ]
 }

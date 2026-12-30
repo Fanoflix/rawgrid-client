@@ -1,6 +1,6 @@
 # @rawgrid/client-mcp
 
-Lets a browser tab offer MCP tools to an agent running on your machine, such as Claude Code, Codex or Cursor. [rawgrid](https://fanoflix.github.io/rawgrid-client/)'s md builder uses it for live mode: your agent reads the document you are reviewing and answers each comment as soon as you post it.
+Lets a browser tab offer MCP tools to an agent running on your machine, such as Claude Code, Codex or Cursor. [Rawgrid](https://fanoflix.github.io/rawgrid-client/)'s MD Builder uses it for live mode: your agent reads the document you are reviewing and answers each comment as soon as you post it.
 
 There is no hosted server and nothing is written to your project folders. Your agent starts this package itself, as an ordinary MCP server.
 
@@ -47,7 +47,7 @@ claude mcp add --scope user rawgrid -- npx -y @rawgrid/client-mcp@latest
 
 Optionally, run `/permissions` in Claude Code and add allow rules for `mcp__plugin_rawgrid_rawgrid` (plugin) and `mcp__rawgrid` (server only). A chat that asks before each tool then never waits for your yes in the terminal.
 
-`@latest` makes npx check for a new version each time the agent starts, instead of reusing a cached copy, so the server keeps up with the rawgrid page. `--scope user` makes it available in every project. Without it, Claude Code adds the server only to the project you ran the command in.
+`@latest` makes npx check for a new version each time the agent starts, instead of reusing a cached copy, so the server keeps up with the Rawgrid page. `--scope user` makes it available in every project. Without it, Claude Code adds the server only to the project you ran the command in.
 
 Codex:
 
@@ -61,7 +61,7 @@ Cursor, in `~/.cursor/mcp.json`:
 { "mcpServers": { "rawgrid": { "command": "npx", "args": ["-y", "@rawgrid/client-mcp@latest"] } } }
 ```
 
-Then open md builder in rawgrid at [fanoflix.github.io/rawgrid-client/tools](https://fanoflix.github.io/rawgrid-client/tools), click **live** and pick the chat. With the plugin that's all. Without it, send your agent the one sentence the live panel shows.
+Then open MD Builder in Rawgrid at [fanoflix.github.io/rawgrid-client/tools](https://fanoflix.github.io/rawgrid-client/tools), click **Live** and pick the chat. With the plugin that's all. Without it, send your agent the one sentence the live panel shows.
 
 ## Waking a chat
 
@@ -76,7 +76,7 @@ A chat is woken once per comment, so an agent that ignores a comment can't loop.
 ## Security
 
 - The server listens on `127.0.0.1` only, never on your network.
-- It accepts a WebSocket only when the `Origin` header is `https://fanoflix.github.io` or the local dev server (`http://localhost:5173`, `http://127.0.0.1:5173`). Browsers set `Origin` themselves, so other websites cannot connect. Add more with `--allow-origin <origin>`.
+- It accepts a WebSocket only when the `Origin` header is `https://fanoflix.github.io` or the local dev server (`http://rawgrid.localhost:3500`, `http://localhost:5173`, `http://127.0.0.1:5173`). Browsers set `Origin` themselves, so other websites cannot connect. Add more with `--allow-origin <origin>`.
 - In Claude Code, it reads the chat's name from `~/.claude/sessions` and sends it to the tab, so you can tell chats apart. It sends nothing else from that folder.
 - `/wait` answers only requests that carry the `x-rawgrid-hook` header, have no `Origin`, and name a parent process of the server. Web pages can't send that.
 - The tab can only say which comment number needs an answer. The message that wakes the chat is fixed text in this package, so a page can't put its own words into your chat that way.

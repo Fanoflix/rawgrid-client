@@ -6,6 +6,7 @@ import { FontSizeButtons } from "@/components/font-size-buttons";
 import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { BASE64_COPY } from "@/copy/base64";
 import { cn } from "@/lib/utils";
 import { useBase64WithCommands as useBase64 } from "@/tools/base64/lib/use-base64-commands";
 
@@ -26,12 +27,7 @@ export function Base64Tool() {
         data-overflow-tooltip
         className="flex h-8 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo
-          name="base64"
-          description="encode text to base64 and decode it back."
-          triggerText="help"
-          detailed="left box holds base64, right box holds plain text. the boxes do not update each other as you type — press decode or encode to move a value across. utf-8 safe, url-safe base64 accepted."
-        />
+        <ToolInfo toolId="base64" detailed={BASE64_COPY.help} />
 
         {!state.isInSync && (
           <span
@@ -39,7 +35,7 @@ export function Base64Tool() {
             className="flex min-w-0 items-center gap-1 text-10 text-muted-foreground"
           >
             <TriangleAlert className="size-3 shrink-0 text-destructive" />
-            <span className="truncate">out of sync</span>
+            <span className="truncate">{BASE64_COPY.outOfSync}</span>
           </span>
         )}
         <span className="ml-auto flex gap-0">
@@ -49,29 +45,29 @@ export function Base64Tool() {
 
       <div className="flex min-h-0 flex-1">
         <Base64Box
-          label="base64"
+          label={BASE64_COPY.encoded}
           value={state.encoded}
           onChange={handleEncodedChange}
-          placeholder="base64"
+          placeholder={BASE64_COPY.encoded}
           error={state.encodedError}
           fontSize={state.fontSize}
-          actionLabel="decode"
+          actionLabel={BASE64_COPY.decode}
           actionIcon={<ArrowRight className="size-3" />}
           onAction={() => decode()}
-          copyLabel="copy base64"
+          copyLabel={BASE64_COPY.copyEncoded}
           isInSync={state.isInSync}
         />
         <Base64Box
-          label="plain text"
+          label={BASE64_COPY.decoded}
           value={state.decoded}
           onChange={handleDecodedChange}
-          placeholder="plain text"
+          placeholder={BASE64_COPY.decoded}
           error={state.decodedError}
           fontSize={state.fontSize}
-          actionLabel="encode base64"
+          actionLabel={BASE64_COPY.encode}
           actionIcon={<ArrowLeft className="size-3" />}
           onAction={() => encode()}
-          copyLabel="copy plain text"
+          copyLabel={BASE64_COPY.copyDecoded}
           isInSync={state.isInSync}
           className="border-l border-border"
         />

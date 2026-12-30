@@ -1,6 +1,8 @@
 import { clsx, type ClassValue } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
 
+import { COMMON_COPY } from "@/copy/common"
+
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
@@ -16,7 +18,9 @@ export function cn(...inputs: ClassValue[]) {
 export const IS_MAC =
   typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
 
-export const MOD_KEY_LABEL = IS_MAC ? "⌘" : "ctrl"
+export const MOD_KEY_LABEL = IS_MAC
+  ? COMMON_COPY.keys.command
+  : COMMON_COPY.keys.control
 
 export function hasModKey(event: KeyboardEvent) {
   return IS_MAC ? event.metaKey : event.ctrlKey

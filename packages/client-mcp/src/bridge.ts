@@ -72,12 +72,12 @@ const DISCONNECTED: SendOutcome = { disconnected: true };
 
 const BRIDGE_TEXT = {
   notConnected:
-    "no rawgrid tab connected within 30 seconds. ask the user to open md builder in rawgrid, click live, and connect to this session.",
+    "No Rawgrid tab connected within 30 seconds. Ask the user to open MD Builder in Rawgrid, click Live, and connect to this session.",
   interrupted:
-    "the rawgrid tab disconnected before answering, so this change may or may not have been applied. call get_document to check before trying again.",
-  timedOut: "the rawgrid tab did not answer in time.",
-  unknownTool: "the connected rawgrid tab does not offer that tool.",
-  closing: "the rawgrid server is shutting down.",
+    "The Rawgrid tab disconnected before answering, so this change may or may not have been applied. Call get_document to check before trying again.",
+  timedOut: "The Rawgrid tab did not answer in time.",
+  unknownTool: "The connected Rawgrid tab does not offer that tool.",
+  closing: "The Rawgrid server is shutting down.",
 } as const;
 
 function listen(httpServer: HttpServer, port: number) {
@@ -201,7 +201,7 @@ export async function startBridge(options: BridgeOptions): Promise<Bridge> {
       }
     }
     response.writeHead(origin ? 403 : 426, { "content-type": "text/plain" });
-    response.end("rawgrid client-mcp only answers rawgrid.\n");
+    response.end("rawgrid client-mcp only answers Rawgrid.\n");
   });
   const port = await listenOnFirstFreePort(httpServer, options.ports);
 

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
+import { TOOL_COPY } from "@/copy/tools";
 import type {
   ClientMcpAttention,
   ClientMcpCallResult,
@@ -15,7 +17,6 @@ import { useToolState } from "@/lib/use-tool-state";
 import {
   LIVE_TOOLS,
   MD_BUILDER_CONFIG,
-  MD_BUILDER_TEXT,
 } from "@/tools/md-builder/lib/constants";
 
 export type LiveCallHandler = (
@@ -99,7 +100,7 @@ export function useLiveMode({
       setConnectingPort(session.port);
       setMessage(null);
       const connection = await connectClientMcp(session.port, {
-        clientName: MD_BUILDER_TEXT.liveClientName,
+        clientName: TOOL_COPY["md-builder"].name,
         tools: LIVE_TOOLS,
         onCall: (tool, args) => onCallRef.current(tool, args),
         onSession: (updated) => {
@@ -111,13 +112,13 @@ export function useLiveMode({
           setConnected(null);
           if (reason === "replaced") {
             setIsEnabled(false);
-            setMessage(MD_BUILDER_TEXT.liveReplaced);
+            setMessage(MD_BUILDER_COPY.live.replaced);
           }
         },
       });
       setConnectingPort(null);
       if (!connection) {
-        setMessage(MD_BUILDER_TEXT.liveConnectFailed);
+        setMessage(MD_BUILDER_COPY.live.connectFailed);
         return;
       }
       connectionRef.current = connection;

@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
 
+import { JSON_SEARCH_COPY } from "@/copy/json-search";
+
 interface ParseWorkerPayload {
   json: string;
 }
@@ -30,10 +32,8 @@ ctx.onmessage = (event: MessageEvent<ParseWorkerPayload>) => {
     ctx.postMessage(result);
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Invalid JSON input.";
+      error instanceof Error ? error.message : JSON_SEARCH_COPY.invalidJson;
     const result: ParseWorkerResult = { lines: [], error: message };
     ctx.postMessage(result);
   }
 };
-
-export {};

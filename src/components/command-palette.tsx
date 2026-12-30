@@ -2,247 +2,98 @@ import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 
 import { Kbd } from "@/components/kbd";
+import {
+  COMMAND_COPY,
+  COMMAND_GROUPS,
+  COMMAND_PALETTE_COPY,
+  type CommandCopy,
+  type CommandId,
+} from "@/copy/command-palette";
+import { COMMON_COPY } from "@/copy/common";
+import { TOOL_COPY } from "@/copy/tools";
 import { cn } from "@/lib/utils";
 import { dispatch, subscribe } from "@/lib/command-bus";
 import { rankCommands } from "@/lib/command-search";
 import { FONT_SCALE_COMMANDS } from "@/lib/font-scale";
 import { SETTINGS_COMMANDS, SETTINGS_SOURCES } from "@/lib/use-settings-popover";
 import type { ToolId } from "@/lib/tool-registry";
-import { ALL_TOOL_IDS, TOOL_REGISTRY } from "@/lib/tool-registry";
+import { ALL_TOOL_IDS } from "@/lib/tool-registry";
 
 export const OPEN_COMMAND_PALETTE = "palette:open";
 
-interface Command {
-  id: string;
-  label: string;
-  group: string;
+interface CommandAction {
+  id: CommandId;
   command: string;
-  param?: string;
   payload?: string;
 }
 
+interface Command extends CommandCopy {
+  id: string;
+  command: string;
+  payload?: string;
+}
+
+const COMMAND_ACTIONS: CommandAction[] = [
+  { id: "timer-play", command: "timer:play" },
+  { id: "timer-pause", command: "timer:pause" },
+  { id: "timer-stop", command: "timer:stop" },
+  { id: "timer-set", command: "timer:set" },
+  { id: "jwt-decode", command: "jwt:set" },
+  { id: "timestamp-convert", command: "timestamp:set" },
+  { id: "color-set", command: "color:set" },
+  { id: "youtube-load", command: "youtube:set" },
+  { id: "notes-add", command: "notes:add" },
+  { id: "json-load", command: "json:set" },
+  { id: "base64-encode", command: "base64:encode" },
+  { id: "base64-decode", command: "base64:decode" },
+  { id: "json-prettify-set", command: "json-prettify:set" },
+  { id: "json-prettify-minify", command: "json-prettify:minify" },
+  { id: "json-prettify-pretty", command: "json-prettify:pretty" },
+  { id: "differ-set-original", command: "differ:set-original" },
+  { id: "differ-set-changed", command: "differ:set-changed" },
+  { id: "differ-swap", command: "differ:swap" },
+  { id: "differ-clear", command: "differ:clear" },
+  { id: "differ-next", command: "differ:next" },
+  { id: "differ-previous", command: "differ:previous" },
+  { id: "differ-json", command: "differ:json" },
+  { id: "differ-whitespace", command: "differ:whitespace" },
+  { id: "differ-collapse", command: "differ:collapse" },
+  { id: "md-builder-open", command: "md-builder:open" },
+  { id: "md-builder-upload", command: "md-builder:upload" },
+  { id: "md-builder-save", command: "md-builder:save" },
+  { id: "md-builder-refresh", command: "md-builder:refresh" },
+  { id: "md-builder-paste", command: "md-builder:paste" },
+  { id: "md-builder-copy", command: "md-builder:copy" },
+  { id: "theme-dark", command: "theme:dark" },
+  { id: "theme-light", command: "theme:light" },
+  { id: "settings-open", command: SETTINGS_COMMANDS.open, payload: SETTINGS_SOURCES.palette },
+  { id: "font-scale-increase", command: FONT_SCALE_COMMANDS.increase },
+  { id: "font-scale-decrease", command: FONT_SCALE_COMMANDS.decrease },
+  { id: "font-scale-reset", command: FONT_SCALE_COMMANDS.reset },
+  { id: "layout-reset", command: "layout:reset" },
+  { id: "layout-edit", command: "layout:edit" },
+];
+
+const EXIT_FOCUS_ACTION: CommandAction = { id: "layout-unfocus", command: "layout:unfocus" };
+
+const FOCUS_COMMANDS = ALL_TOOL_IDS.map(
+  (toolId): Command => ({
+    id: `focus-${toolId}`,
+    label: TOOL_COPY[toolId].name,
+    group: COMMAND_GROUPS.focus,
+    command: "layout:focus",
+    payload: toolId,
+  })
+);
+
+function withCopy(action: CommandAction): Command {
+  return { ...action, ...COMMAND_COPY[action.id] };
+}
+
 const COMMANDS: Command[] = [
-  { id: "timer-play", label: "play", group: "timer", command: "timer:play" },
-  { id: "timer-pause", label: "pause", group: "timer", command: "timer:pause" },
-  { id: "timer-stop", label: "stop", group: "timer", command: "timer:stop" },
-  {
-    id: "timer-set",
-    label: "set time",
-    group: "timer",
-    command: "timer:set",
-    param: "hh:mm:ss",
-  },
-  {
-    id: "jwt-decode",
-    label: "decode token",
-    group: "jwt",
-    command: "jwt:set",
-    param: "paste token",
-  },
-  {
-    id: "timestamp-convert",
-    label: "convert",
-    group: "timestamp",
-    command: "timestamp:set",
-    param: "timestamp value",
-  },
-  {
-    id: "color-set",
-    label: "set color",
-    group: "color",
-    command: "color:set",
-    param: "#hex",
-  },
-  {
-    id: "youtube-load",
-    label: "load video",
-    group: "youtube",
-    command: "youtube:set",
-    param: "youtube url",
-  },
-  {
-    id: "notes-add",
-    label: "add note",
-    group: "notes",
-    command: "notes:add",
-    param: "note text",
-  },
-  {
-    id: "json-load",
-    label: "load json",
-    group: "json search",
-    command: "json:set",
-    param: "paste json",
-  },
-  {
-    id: "base64-encode",
-    label: "encode text",
-    group: "base64",
-    command: "base64:encode",
-    param: "text to encode",
-  },
-  {
-    id: "base64-decode",
-    label: "decode base64",
-    group: "base64",
-    command: "base64:decode",
-    param: "paste base64",
-  },
-  {
-    id: "json-prettify-set",
-    label: "prettify json",
-    group: "json prettify",
-    command: "json-prettify:set",
-    param: "paste json",
-  },
-  {
-    id: "json-prettify-minify",
-    label: "minify json",
-    group: "json prettify",
-    command: "json-prettify:minify",
-  },
-  {
-    id: "json-prettify-pretty",
-    label: "expand json",
-    group: "json prettify",
-    command: "json-prettify:pretty",
-  },
-  {
-    id: "differ-set-original",
-    label: "set original",
-    group: "differ",
-    command: "differ:set-original",
-    param: "original text",
-  },
-  {
-    id: "differ-set-changed",
-    label: "set changed",
-    group: "differ",
-    command: "differ:set-changed",
-    param: "changed text",
-  },
-  { id: "differ-swap", label: "swap sides", group: "differ", command: "differ:swap" },
-  { id: "differ-clear", label: "clear both sides", group: "differ", command: "differ:clear" },
-  { id: "differ-next", label: "next change", group: "differ", command: "differ:next" },
-  {
-    id: "differ-previous",
-    label: "previous change",
-    group: "differ",
-    command: "differ:previous",
-  },
-  { id: "differ-json", label: "toggle json mode", group: "differ", command: "differ:json" },
-  {
-    id: "differ-whitespace",
-    label: "toggle ignore whitespace",
-    group: "differ",
-    command: "differ:whitespace",
-  },
-  {
-    id: "differ-collapse",
-    label: "toggle collapse unchanged",
-    group: "differ",
-    command: "differ:collapse",
-  },
-  {
-    id: "md-builder-open",
-    label: "open file",
-    group: "md builder",
-    command: "md-builder:open",
-  },
-  {
-    id: "md-builder-upload",
-    label: "upload markdown",
-    group: "md builder",
-    command: "md-builder:upload",
-  },
-  {
-    id: "md-builder-save",
-    label: "save comments",
-    group: "md builder",
-    command: "md-builder:save",
-  },
-  {
-    id: "md-builder-refresh",
-    label: "reload from disk",
-    group: "md builder",
-    command: "md-builder:refresh",
-  },
-  {
-    id: "md-builder-paste",
-    label: "paste markdown",
-    group: "md builder",
-    command: "md-builder:paste",
-  },
-  {
-    id: "md-builder-copy",
-    label: "copy markdown",
-    group: "md builder",
-    command: "md-builder:copy",
-  },
-  {
-    id: "theme-dark",
-    label: "dark mode",
-    group: "theme",
-    command: "theme:dark",
-  },
-  {
-    id: "theme-light",
-    label: "light mode",
-    group: "theme",
-    command: "theme:light",
-  },
-  {
-    id: "settings-open",
-    label: "open settings",
-    group: "settings",
-    command: SETTINGS_COMMANDS.open,
-    payload: SETTINGS_SOURCES.palette,
-  },
-  {
-    id: "font-scale-increase",
-    label: "bigger text",
-    group: "font scale",
-    command: FONT_SCALE_COMMANDS.increase,
-  },
-  {
-    id: "font-scale-decrease",
-    label: "smaller text",
-    group: "font scale",
-    command: FONT_SCALE_COMMANDS.decrease,
-  },
-  {
-    id: "font-scale-reset",
-    label: "reset text size",
-    group: "font scale",
-    command: FONT_SCALE_COMMANDS.reset,
-  },
-  {
-    id: "layout-reset",
-    label: "reset layout",
-    group: "layout",
-    command: "layout:reset",
-  },
-  {
-    id: "layout-edit",
-    label: "toggle edit mode",
-    group: "layout",
-    command: "layout:edit",
-  },
-  ...ALL_TOOL_IDS.map(
-    (toolId): Command => ({
-      id: `focus-${toolId}`,
-      label: TOOL_REGISTRY[toolId].name.toLowerCase(),
-      group: "focus",
-      command: "layout:focus",
-      payload: toolId,
-    })
-  ),
-  {
-    id: "layout-unfocus",
-    label: "exit focus mode",
-    group: "focus",
-    command: "layout:unfocus",
-  },
+  ...COMMAND_ACTIONS.map(withCopy),
+  ...FOCUS_COMMANDS,
+  withCopy(EXIT_FOCUS_ACTION),
 ];
 
 const TOOL_BY_COMMAND_PREFIX: Record<string, ToolId> = {
@@ -430,16 +281,16 @@ export function CommandPalette({
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setSelectedIndex(0); }}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="type a command..."
+                placeholder={COMMAND_PALETTE_COPY.searchPlaceholder}
                 className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
               />
-              <Kbd keys={["esc"]} />
+              <Kbd keys={[COMMON_COPY.keys.escape]} />
             </div>
 
             <div ref={listRef} className="max-h-64 overflow-y-auto py-1">
               {filtered.length === 0 ? (
                 <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                  no commands found
+                  {COMMAND_PALETTE_COPY.noResults}
                 </p>
               ) : (
                 filtered.map((cmd, index) => (

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { DIFFER_COPY } from "@/copy/differ";
 import { useFont } from "@/lib/use-font";
 import { useToolState } from "@/lib/use-tool-state";
 import type {
@@ -10,7 +11,6 @@ import type {
 import {
   DEFAULT_DIFFER_SETTINGS,
   DIFFER_CONFIG,
-  DIFFER_COPY,
 } from "@/tools/differ/lib/constants";
 import type { DiffSummary } from "@/tools/differ/lib/utils";
 import {

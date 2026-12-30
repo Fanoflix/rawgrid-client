@@ -58,6 +58,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { COMMON_COPY } from "@/copy/common";
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
+import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import type { ClientMcpSession } from "@/lib/client-mcp";
 import { cn, MOD_KEY_LABEL } from "@/lib/utils";
 import {
@@ -69,14 +72,13 @@ import {
   LIVE_SETUP_COMMANDS,
   PENDING_REPLY_DELAY_S,
   MD_BUILDER_CONFIG,
-  MD_BUILDER_TEXT,
   PASTED_DOCUMENT_NAME,
 } from "@/tools/md-builder/lib/constants";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
 import { excerptOf } from "@/tools/md-builder/lib/critic-markup";
 import type { DroppedOp } from "@/tools/md-builder/lib/live-sync";
 import {
-  AGENT_PREFIX,
+  noteForDisplay,
   noteKeyFor,
   splitNoteTime,
 } from "@/tools/md-builder/lib/live-sync";
@@ -100,6 +102,7 @@ import {
   orderSessions,
   scrollToCenter,
   sessionHostLabel,
+  liveButtonLabel,
   sessionLabel,
   timeSince,
 } from "@/tools/md-builder/lib/utils";
@@ -158,8 +161,8 @@ export function MdBuilderTool() {
 
   const saveLabel =
     state.hasHandle || !state.hasFileSystemAccess
-      ? MD_BUILDER_TEXT.save
-      : MD_BUILDER_TEXT.saveAs;
+      ? COMMON_COPY.save
+      : MD_BUILDER_COPY.saveAs;
 
   return (
     <div
@@ -173,12 +176,7 @@ export function MdBuilderTool() {
         data-overflow-tooltip
         className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo
-          name="md builder"
-          description="review a markdown file with comments an agent can read."
-          triggerText="help"
-          detailed="open a local .md file, select text and leave comments. save writes them into the file as criticmarkup ({==text==}{>>comment<<}), so you can hand the same file to an agent, let it reply or apply the comments, then hit refresh to read its changes back; new notes stay highlighted until the next refresh. or click live to connect your agent, so it reads the document and answers each comment as soon as you post it. nothing leaves your machine."
-        />
+        <ToolInfo toolId="md-builder" detailed={MD_BUILDER_COPY.help} />
 
         {state.hasDocument && (
           <span className="flex min-w-0 items-center gap-1 font-mono text-10 text-muted-foreground">
@@ -200,7 +198,7 @@ export function MdBuilderTool() {
             </Hint>
             {state.isDirty && (
               <span className="shrink-0 text-primary">
-                ● {MD_BUILDER_TEXT.unsaved}
+                ● {MD_BUILDER_COPY.unsaved}
               </span>
             )}
           </span>
@@ -225,7 +223,7 @@ export function MdBuilderTool() {
               className="min-w-0 shrink animate-attention-surface"
             >
               <RefreshCw />
-              <span className="truncate">{MD_BUILDER_TEXT.changedOnDisk}</span>
+              <span className="truncate">{MD_BUILDER_COPY.changedOnDisk}</span>
             </Button>
           )}
           {state.agentStatus && hasAgentStarted ? (
@@ -264,8 +262,8 @@ export function MdBuilderTool() {
                   {sessionLabel(live.state.connected)}
                   {" · "}
                   {state.isAgentAway
-                    ? MD_BUILDER_TEXT.liveHeaderAway
-                    : MD_BUILDER_TEXT.liveHeaderWaiting}
+                    ? MD_BUILDER_COPY.live.headerAway
+                    : MD_BUILDER_COPY.live.headerWaiting}
                 </span>
               </span>
             )
@@ -297,7 +295,7 @@ export function MdBuilderTool() {
               <span className="truncate">{saveLabel}</span>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              {MD_BUILDER_TEXT.saveHint} ({MOD_KEY_LABEL}S)
+              {MD_BUILDER_COPY.saveHint(`${MOD_KEY_LABEL}S`)}
             </TooltipContent>
           </Tooltip>
           <Button
@@ -312,7 +310,7 @@ export function MdBuilderTool() {
             )}
           >
             <Copy />
-            <span className="truncate">{MD_BUILDER_TEXT.copy}</span>
+            <span className="truncate">{MD_BUILDER_COPY.copyAsMarkdown}</span>
             {state.isCopied && <Check />}
           </Button>
           <Button
@@ -323,7 +321,7 @@ export function MdBuilderTool() {
             className="min-w-0 shrink"
           >
             <Upload />
-            <span className="truncate">{MD_BUILDER_TEXT.upload}</span>
+            <span className="truncate">{MD_BUILDER_COPY.upload}</span>
           </Button>
 
           <DropdownMenu>
@@ -333,7 +331,7 @@ export function MdBuilderTool() {
                   type="button"
                   variant="outline"
                   size="icon-xs"
-                  aria-label="more actions"
+                  aria-label={MD_BUILDER_COPY.moreActions}
                 />
               }
             >
@@ -344,26 +342,26 @@ export function MdBuilderTool() {
                 <>
                   <DropdownMenuItem onClick={refresh}>
                     <RefreshCw />
-                    {MD_BUILDER_TEXT.refresh}
+                    {MD_BUILDER_COPY.refresh}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                 </>
               )}
               <DropdownMenuItem onClick={openFile}>
                 <FolderOpen />
-                {MD_BUILDER_TEXT.open}
+                {MD_BUILDER_COPY.open}
               </DropdownMenuItem>
               {state.rememberedName && (
                 <DropdownMenuItem
                   onClick={reopenRemembered}
                   className="flex-wrap"
                 >
-                  {MD_BUILDER_TEXT.reopen}{" "}
+                  {MD_BUILDER_COPY.reopenFile}{" "}
                   <FileName name={state.rememberedName} />
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={showPasteView}>
-                {MD_BUILDER_TEXT.paste}
+                {MD_BUILDER_COPY.paste}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {state.hasFileSystemAccess && (
@@ -371,13 +369,13 @@ export function MdBuilderTool() {
                   disabled={!state.hasDocument}
                   onClick={download}
                 >
-                  {MD_BUILDER_TEXT.download}
+                  {MD_BUILDER_COPY.download}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => void copyAgentPrompt()}>
                 {live.state.connected
-                  ? MD_BUILDER_TEXT.copyLivePrompt
-                  : MD_BUILDER_TEXT.copyAgentBrief}
+                  ? MD_BUILDER_COPY.copyLivePrompt
+                  : MD_BUILDER_COPY.copyAgentBrief}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -385,7 +383,7 @@ export function MdBuilderTool() {
                 variant="destructive"
                 onClick={closeDocument}
               >
-                {MD_BUILDER_TEXT.close}
+                {COMMON_COPY.close}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -513,7 +511,7 @@ export function MdBuilderTool() {
 
         {state.isDragging && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center border-2 border-dashed border-primary bg-primary/10 font-mono text-xs text-primary">
-            {MD_BUILDER_TEXT.dropHint}
+            {MD_BUILDER_COPY.dropHint}
           </div>
         )}
       </div>
@@ -530,7 +528,7 @@ export function MdBuilderTool() {
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel size="xs">
-              {MD_BUILDER_TEXT.cancel}
+              {COMMON_COPY.cancel}
             </AlertDialogCancel>
             <AlertDialogAction size="xs" onClick={confirmPending}>
               {state.confirmation?.confirmLabel}
@@ -689,7 +687,7 @@ function DocumentPane({
           onClick={onBeginComment}
         >
           <MessageSquarePlus />
-          {MD_BUILDER_TEXT.comment}
+          {MD_BUILDER_COPY.comment}
           <Kbd keys={[MOD_KEY_LABEL, COMMENT_SHORTCUT.label]} />
         </Button>
       )}
@@ -737,12 +735,12 @@ function ComposerPopover({
         value={note}
         onChange={(event) => setNote(event.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={MD_BUILDER_TEXT.commentPlaceholder}
+        placeholder={MD_BUILDER_COPY.commentPlaceholder}
         className="min-h-14 border-border"
       />
       <div className="flex justify-end gap-1">
         <Button type="button" variant="outline" size="xs" onClick={onCancel}>
-          {MD_BUILDER_TEXT.cancel}
+          {COMMON_COPY.cancel}
           <Kbd keys={[CANCEL_SHORTCUT.label]} />
         </Button>
         <Button
@@ -751,7 +749,7 @@ function ComposerPopover({
           disabled={!note.trim()}
           onClick={() => onSubmit(note)}
         >
-          {MD_BUILDER_TEXT.comment}
+          {MD_BUILDER_COPY.comment}
           <Kbd keys={[MOD_KEY_LABEL, COMMENT_SHORTCUT.label]} />
         </Button>
       </div>
@@ -840,27 +838,29 @@ function CommentsPane({
             isActive={tab === "comments"}
             onSelect={() => onTabChange("comments")}
           >
-            {MD_BUILDER_TEXT.commentsTitle}
-            {comments.length > 0 && ` (${comments.length})`}
+            {comments.length > 0
+              ? MD_BUILDER_COPY.commentsWithCount(comments.length)
+              : MD_BUILDER_COPY.comments}
           </SidebarTabButton>
           <SidebarTabButton
             isActive={tab === "resolved"}
             onSelect={() => onTabChange("resolved")}
           >
-            {MD_BUILDER_TEXT.resolvedTitle}
-            {resolvedThreads.length > 0 && ` (${resolvedThreads.length})`}
+            {resolvedThreads.length > 0
+              ? MD_BUILDER_COPY.resolvedWithCount(resolvedThreads.length)
+              : MD_BUILDER_COPY.resolved}
           </SidebarTabButton>
         </div>
         {tab === "comments" && newThreadCount > 0 && (
-          <Hint label={MD_BUILDER_TEXT.nextNew}>
+          <Hint label={MD_BUILDER_COPY.nextNew}>
             <Button
               type="button"
               variant="primary-outline"
               size="xs"
               onClick={onNextNew}
-              aria-label={MD_BUILDER_TEXT.nextNew}
+              aria-label={MD_BUILDER_COPY.nextNew}
             >
-              {newThreadCount} {MD_BUILDER_TEXT.newNotes}
+              {MD_BUILDER_COPY.newThreadCount(newThreadCount)}
               <ChevronRight />
             </Button>
           </Hint>
@@ -871,7 +871,7 @@ function CommentsPane({
           size="icon-xs"
           className="ml-auto"
           onClick={onCollapse}
-          aria-label={MD_BUILDER_TEXT.collapseComments}
+          aria-label={MD_BUILDER_COPY.collapseComments}
         >
           <ChevronRight />
         </Button>
@@ -885,7 +885,7 @@ function CommentsPane({
           <ResolvedList threads={resolvedThreads} onReopen={onReopen} />
         ) : comments.length === 0 ? (
           <p className="p-2 text-xs text-muted-foreground">
-            {MD_BUILDER_TEXT.noComments}
+            {MD_BUILDER_COPY.noComments}
           </p>
         ) : (
           <AnimatePresence initial={false}>
@@ -970,7 +970,7 @@ function ResolvedList({ threads, onReopen }: ResolvedListProps) {
   if (!threads.length) {
     return (
       <p className="p-2 text-xs text-muted-foreground">
-        {MD_BUILDER_TEXT.noResolved}
+        {MD_BUILDER_COPY.noResolved}
       </p>
     );
   }
@@ -1001,10 +1001,10 @@ interface FileDetailsProps {
 
 function FileDetails({ name, path, hasHandle, agentFolder }: FileDetailsProps) {
   const origin = hasHandle
-    ? MD_BUILDER_TEXT.fileFromDisk
+    ? MD_BUILDER_COPY.fileFromDisk
     : name === PASTED_DOCUMENT_NAME
-      ? MD_BUILDER_TEXT.fileFromPaste
-      : MD_BUILDER_TEXT.fileFromUpload;
+      ? MD_BUILDER_COPY.fileFromPaste
+      : MD_BUILDER_COPY.fileFromUpload;
 
   return (
     <span className="flex flex-col gap-0.5">
@@ -1012,17 +1012,17 @@ function FileDetails({ name, path, hasHandle, agentFolder }: FileDetailsProps) {
       <span className="text-muted-foreground">{origin}</span>
       {path && (
         <span className="text-muted-foreground">
-          {MD_BUILDER_TEXT.fileLocated}
+          {MD_BUILDER_COPY.fileLocated}
         </span>
       )}
       {hasHandle && !path && (
         <span className="text-muted-foreground">
-          {MD_BUILDER_TEXT.fileFolderHidden}
+          {MD_BUILDER_COPY.fileFolderHidden}
         </span>
       )}
       {agentFolder && !path && (
         <span className="text-muted-foreground">
-          {MD_BUILDER_TEXT.fileAgentFolder}{" "}
+          {MD_BUILDER_COPY.fileAgentFolder}{" "}
           <span className="text-foreground">{agentFolder}</span>
         </span>
       )}
@@ -1040,7 +1040,7 @@ function ResolvedCard({ thread, onReopen }: ResolvedCardProps) {
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">{quote && <Quote>{quote}</Quote>}</div>
         <Hint
-          label={thread.canReopen ? null : MD_BUILDER_TEXT.reopenUnavailable}
+          label={thread.canReopen ? null : MD_BUILDER_COPY.reopenUnavailable}
         >
           <span>
             <Button
@@ -1050,7 +1050,7 @@ function ResolvedCard({ thread, onReopen }: ResolvedCardProps) {
               disabled={!thread.canReopen}
               onClick={onReopen}
             >
-              {MD_BUILDER_TEXT.reopenThread}
+              {MD_BUILDER_COPY.reopenThread}
             </Button>
           </span>
         </Hint>
@@ -1059,17 +1059,18 @@ function ResolvedCard({ thread, onReopen }: ResolvedCardProps) {
         <div key={index} className="flex gap-1.5">
           {index > 0 && <ReplyMarker />}
           <NoteMarkdown
-            text={splitNoteTime(note).text}
+            text={noteForDisplay(splitNoteTime(note).text)}
             className="min-w-0 flex-1 text-muted-foreground"
           />
         </div>
       ))}
       <span className="font-mono text-10 text-muted-foreground/70">
-        {MD_BUILDER_TEXT.resolvedTitle}{" "}
-        {new Date(thread.resolvedAt).toLocaleString(undefined, {
-          dateStyle: "medium",
-          timeStyle: "short",
-        })}
+        {MD_BUILDER_COPY.resolvedOn(
+          new Date(thread.resolvedAt).toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })
+        )}
       </span>
     </div>
   );
@@ -1194,7 +1195,7 @@ function CommentMinimap({
       <button
         type="button"
         onClick={onExpand}
-        aria-label={MD_BUILDER_TEXT.expandComments}
+        aria-label={MD_BUILDER_COPY.expandComments}
         className="flex h-7 shrink-0 cursor-pointer items-center justify-center border-b border-border text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <ChevronLeft className="size-3" />
@@ -1217,7 +1218,7 @@ function CommentMinimap({
             key={marker.id}
             type="button"
             onClick={() => handleMarkerClick(marker.id)}
-            aria-label={`${MD_BUILDER_TEXT.comment} ${marker.id}`}
+            aria-label={MD_BUILDER_COPY.commentNumber(marker.id)}
             style={{ top: `${marker.ratio * 100}%` }}
             className="group/marker absolute left-0 flex h-3 w-full -translate-y-1/2 cursor-pointer items-center"
           >
@@ -1293,14 +1294,14 @@ function CommentCard({
         <div className="min-w-0 flex-1">
           {comment.end > comment.start && <Quote>{excerpt}</Quote>}
         </div>
-        <Hint label={MD_BUILDER_TEXT.resolveThread}>
+        <Hint label={MD_BUILDER_COPY.resolveThread}>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
             className="shrink-0 text-muted-foreground hover:text-primary"
             onClick={onResolve}
-            aria-label={MD_BUILDER_TEXT.resolveThread}
+            aria-label={MD_BUILDER_COPY.resolveThread}
           >
             <Check />
           </Button>
@@ -1314,8 +1315,8 @@ function CommentCard({
               {editingIndex === index ? (
                 <NoteForm
                   initialValue={splitNoteTime(note).text}
-                  placeholder={MD_BUILDER_TEXT.commentPlaceholder}
-                  submitLabel={MD_BUILDER_TEXT.save}
+                  placeholder={MD_BUILDER_COPY.commentPlaceholder}
+                  submitLabel={COMMON_COPY.save}
                   onSubmit={(value) => {
                     onEdit(index, value);
                     setEditingIndex(null);
@@ -1362,8 +1363,8 @@ function CommentCard({
           <div className="min-w-0 flex-1">
             <NoteForm
               initialValue=""
-              placeholder={MD_BUILDER_TEXT.replyPlaceholder}
-              submitLabel={MD_BUILDER_TEXT.reply}
+              placeholder={MD_BUILDER_COPY.replyPlaceholder}
+              submitLabel={MD_BUILDER_COPY.reply}
               onSubmit={(value) => {
                 onReply(value);
                 setIsReplying(false);
@@ -1381,7 +1382,7 @@ function CommentCard({
           onClick={() => setIsReplying(true)}
         >
           <Reply />
-          {MD_BUILDER_TEXT.reply}
+          {MD_BUILDER_COPY.reply}
         </Button>
       )}
     </div>
@@ -1423,7 +1424,7 @@ function NoteView({
                 aria-hidden
                 className="md-unread-dot size-1.5 shrink-0 rounded-full"
               />
-              {MD_BUILDER_TEXT.newNotes}
+              {MD_BUILDER_COPY.newNotes}
             </span>
             <Button
               type="button"
@@ -1433,12 +1434,12 @@ function NoteView({
               onClick={onMarkRead}
             >
               <Check />
-              {MD_BUILDER_TEXT.markRead}
+              {MD_BUILDER_COPY.markRead}
             </Button>
           </span>
         )}
         <NoteMarkdown
-          text={text}
+          text={noteForDisplay(text)}
           className={cn(
             "transition-colors",
             isDimmed && "text-muted-foreground",
@@ -1466,7 +1467,7 @@ function NoteView({
           variant="ghost"
           size="icon-xs"
           onClick={onEdit}
-          aria-label={MD_BUILDER_TEXT.edit}
+          aria-label={MD_BUILDER_COPY.edit}
         >
           <Pencil />
         </Button>
@@ -1476,7 +1477,7 @@ function NoteView({
           size="icon-xs"
           className="hover:text-destructive"
           onClick={onDelete}
-          aria-label={MD_BUILDER_TEXT.remove}
+          aria-label={MD_BUILDER_COPY.remove}
         >
           <Trash2 />
         </Button>
@@ -1523,7 +1524,7 @@ function NoteForm({
           variant="outline"
           size="icon-xs"
           onClick={onCancel}
-          aria-label={MD_BUILDER_TEXT.cancel}
+          aria-label={COMMON_COPY.cancel}
         >
           <X />
         </Button>
@@ -1612,31 +1613,31 @@ function EmptyState({
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
       <div className="flex max-w-sm flex-col gap-1">
-        <h3 className="text-sm font-medium">{MD_BUILDER_TEXT.emptyTitle}</h3>
+        <h3 className="text-sm font-medium">{MD_BUILDER_COPY.emptyTitle}</h3>
         <p className="text-xs text-muted-foreground">
-          {MD_BUILDER_TEXT.emptyBody}
+          {MD_BUILDER_COPY.emptyBody}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-1">
         <Button type="button" size="xs" onClick={onOpen}>
           <FolderOpen />
-          {MD_BUILDER_TEXT.open}
+          {MD_BUILDER_COPY.open}
         </Button>
         <Button type="button" variant="outline" size="xs" onClick={onUpload}>
           <Upload />
-          {MD_BUILDER_TEXT.upload}
+          {MD_BUILDER_COPY.upload}
         </Button>
         {rememberedName && (
           <Button type="button" variant="outline" size="xs" onClick={onReopen}>
-            {MD_BUILDER_TEXT.reopen} <FileName name={rememberedName} />
+            {MD_BUILDER_COPY.reopenFile} <FileName name={rememberedName} />
           </Button>
         )}
         <Button type="button" variant="outline" size="xs" onClick={onPaste}>
-          {MD_BUILDER_TEXT.paste}
+          {MD_BUILDER_COPY.paste}
         </Button>
       </div>
       <p className="font-mono text-10 text-muted-foreground/70">
-        or {MD_BUILDER_TEXT.dropHint} here
+        {MD_BUILDER_COPY.dropHereHint}
       </p>
     </div>
   );
@@ -1657,14 +1658,14 @@ function PasteView({ onLoad, onCancel }: PasteViewProps) {
           autoFocus
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder={MD_BUILDER_TEXT.pastePlaceholder}
+          placeholder={MD_BUILDER_COPY.pastePlaceholder}
           spellCheck={false}
           className="h-full min-h-0 w-full resize-none font-mono field-sizing-fixed"
         />
       </div>
       <div className="flex h-8 shrink-0 items-center justify-end gap-1 border-t border-border px-1">
         <Button type="button" variant="outline" size="xs" onClick={onCancel}>
-          {MD_BUILDER_TEXT.cancel}
+          {COMMON_COPY.cancel}
         </Button>
         <Button
           type="button"
@@ -1672,7 +1673,7 @@ function PasteView({ onLoad, onCancel }: PasteViewProps) {
           disabled={!text.trim()}
           onClick={() => onLoad(text)}
         >
-          {MD_BUILDER_TEXT.showDocument}
+          {MD_BUILDER_COPY.showDocument}
         </Button>
       </div>
     </div>
@@ -1720,11 +1721,7 @@ function LivePanel({
       >
         <Radio />
         <span className="truncate">
-          {MD_BUILDER_TEXT.live}
-          {connected &&
-            ` · ${hasAgentStarted ? "" : `${MD_BUILDER_TEXT.liveWaitingFor} `}${
-              sessionLabel(connected)
-            }`}
+          {liveButtonLabel(connected, hasAgentStarted)}
         </span>
         {connected && <LiveDot isActive={hasAgentStarted} />}
       </PopoverTrigger>
@@ -1733,11 +1730,11 @@ function LivePanel({
         align="end"
         className="max-h-[min(75vh,var(--available-height))] w-md max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto border-2 border-border p-3 text-xs/relaxed shadow-2xl shadow-black/50 ring-0"
       >
-        <PopoverTitle>{MD_BUILDER_TEXT.liveTitle}</PopoverTitle>
-        <p className="text-muted-foreground">{MD_BUILDER_TEXT.liveIntro}</p>
+        <PopoverTitle>{MD_BUILDER_COPY.live.title}</PopoverTitle>
+        <p className="text-muted-foreground">{MD_BUILDER_COPY.live.intro}</p>
 
         <section className="flex flex-col gap-1.5">
-          <h4 className="font-semibold">{MD_BUILDER_TEXT.liveConnectTitle}</h4>
+          <h4 className="font-semibold">{MD_BUILDER_COPY.live.connectTitle}</h4>
           {connected ? (
             <div
               className={cn(
@@ -1750,8 +1747,7 @@ function LivePanel({
               <LiveDot isActive={hasAgentStarted} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">
-                  {MD_BUILDER_TEXT.liveConnectedTo}{" "}
-                  {sessionLabel(connected)}
+                  {MD_BUILDER_COPY.live.connectedTo(sessionLabel(connected))}
                 </span>
                 {hasAgentStarted ? (
                   <span className="truncate font-mono text-10 text-muted-foreground">
@@ -1760,8 +1756,8 @@ function LivePanel({
                 ) : (
                   <span className="md-breathing text-10 text-orange-500 dark:text-orange-400">
                     {isAgentAway
-                      ? MD_BUILDER_TEXT.liveAwayHint
-                      : MD_BUILDER_TEXT.liveHandshakeHint}
+                      ? MD_BUILDER_COPY.live.awayHint
+                      : MD_BUILDER_COPY.live.handshakeHint}
                   </span>
                 )}
               </span>
@@ -1772,28 +1768,28 @@ function LivePanel({
                 className="ml-auto"
                 onClick={onDisconnect}
               >
-                {MD_BUILDER_TEXT.liveDisconnect}
+                {MD_BUILDER_COPY.live.disconnect}
               </Button>
             </div>
           ) : (
             <>
               <SessionList state={state} onConnect={onConnect} />
               <p className="text-10 text-muted-foreground">
-                {MD_BUILDER_TEXT.liveLocalNetworkHint}
+                {MD_BUILDER_COPY.live.localNetworkHint}
               </p>
             </>
           )}
         </section>
         {connected && !hasAgentStarted && (
           <section className="flex flex-col gap-1.5">
-            <h4 className="font-semibold">{MD_BUILDER_TEXT.livePromptTitle}</h4>
-            <CopyableCode value={MD_BUILDER_TEXT.livePrompt} />
+            <h4 className="font-semibold">{MD_BUILDER_COPY.live.promptTitle}</h4>
+            <CopyableCode value={MD_BUILDER_AGENT_COPY.prompt} />
           </section>
         )}
         {connected || state.sessions.length > 0 ? (
           <details>
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-              {MD_BUILDER_TEXT.liveSetupMore}
+              {MD_BUILDER_COPY.live.setupMore}
             </summary>
             <LiveSetup />
           </details>
@@ -1820,7 +1816,7 @@ function LiveSetup() {
 
   return (
     <section className="flex flex-col gap-1.5 pt-1.5">
-      <h4 className="font-semibold">{MD_BUILDER_TEXT.liveSetupTitle}</h4>
+      <h4 className="font-semibold">{MD_BUILDER_COPY.live.setupTitle}</h4>
       <span className="flex">
         {LIVE_SETUP_COMMANDS.map((command, index) => (
           <Button
@@ -1837,14 +1833,14 @@ function LiveSetup() {
         ))}
       </span>
       <span className="text-muted-foreground">
-        {MD_BUILDER_TEXT.liveSetupHints[setup.id]}
+        {MD_BUILDER_COPY.live.setupHints[setup.id]}
       </span>
       <CopyableCode value={setup.command} />
       {setup.id === "claude" && (
         <>
-          <h4 className="pt-1.5 font-semibold">{MD_BUILDER_TEXT.liveAllowTitle}</h4>
-          <span className="text-muted-foreground">{MD_BUILDER_TEXT.liveAllowHow}</span>
-          <CopyableCode value={MD_BUILDER_TEXT.liveAllowRule} />
+          <h4 className="pt-1.5 font-semibold">{MD_BUILDER_COPY.live.allowTitle}</h4>
+          <span className="text-muted-foreground">{MD_BUILDER_COPY.live.allowHow}</span>
+          <CopyableCode value={MD_BUILDER_AGENT_COPY.allowRules} />
         </>
       )}
     </section>
@@ -1861,8 +1857,8 @@ function SessionList({ state, onConnect }: SessionListProps) {
     return (
       <p className="text-muted-foreground" aria-live="polite">
         {state.isScanning
-          ? MD_BUILDER_TEXT.liveSearching
-          : MD_BUILDER_TEXT.liveNoSessions}
+          ? MD_BUILDER_COPY.live.searching
+          : MD_BUILDER_COPY.live.noSessions}
       </p>
     );
   }
@@ -1883,31 +1879,31 @@ function SessionList({ state, onConnect }: SessionListProps) {
             <span className="flex items-center gap-1 truncate">
               {sessionLabel(session)}
               {session.canWake && (
-                <Hint label={MD_BUILDER_TEXT.liveReadyHint}>
+                <Hint label={MD_BUILDER_COPY.live.readyHint}>
                   <span className="font-mono text-10 text-muted-foreground">
-                    · {MD_BUILDER_TEXT.liveReady}
+                    · {MD_BUILDER_COPY.live.ready}
                   </span>
                 </Hint>
               )}
               {!session.canWake && !session.isAgentActive && (
-                <Hint label={MD_BUILDER_TEXT.liveIdleHint}>
+                <Hint label={MD_BUILDER_COPY.live.idleHint}>
                   <span className="font-mono text-10 text-muted-foreground">
-                    · {MD_BUILDER_TEXT.liveIdle}
+                    · {MD_BUILDER_COPY.live.idle}
                   </span>
                 </Hint>
               )}
             </span>
             <Hint
               label={
-                session.isOutdated ? MD_BUILDER_TEXT.liveOutdatedHint : null
+                session.isOutdated ? MD_BUILDER_COPY.live.outdatedHint : null
               }
             >
               <span className="truncate text-10 text-muted-foreground">
                 {[
                   session.isOutdated
-                    ? MD_BUILDER_TEXT.liveOutdated
+                    ? MD_BUILDER_COPY.live.outdated
                     : sessionHostLabel(session.hostKind, session.hostApp),
-                  `${MD_BUILDER_TEXT.liveStarted} ${timeSince(session.startedAt, state.scannedAt)}`,
+                  MD_BUILDER_COPY.live.started(timeSince(session.startedAt, state.scannedAt)),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -1919,7 +1915,7 @@ function SessionList({ state, onConnect }: SessionListProps) {
           </span>
           {session.isTaken ? (
             <span className="ml-auto shrink-0 text-muted-foreground">
-              {MD_BUILDER_TEXT.liveInUse}
+              {MD_BUILDER_COPY.live.inUse}
             </span>
           ) : (
             <Button
@@ -1930,8 +1926,8 @@ function SessionList({ state, onConnect }: SessionListProps) {
               onClick={() => onConnect(session)}
             >
               {state.connectingPort === session.port
-                ? MD_BUILDER_TEXT.liveConnecting
-                : MD_BUILDER_TEXT.liveConnect}
+                ? MD_BUILDER_COPY.live.connecting
+                : MD_BUILDER_COPY.live.connect}
             </Button>
           )}
         </li>
@@ -1970,7 +1966,7 @@ function DroppedNotes({ notes, onCopy, onDismiss }: DroppedNotesProps) {
       {notes.map((dropped, index) => (
         <li key={index} className="flex items-center gap-1">
           <span className="min-w-0 flex-1 truncate font-mono text-10">
-            {MD_BUILDER_TEXT.droppedTitle}: {dropped.reason}
+            {MD_BUILDER_COPY.dropped(dropped.reason)}
             {dropped.text && ` · "${dropped.text}"`}
           </span>
           {dropped.text && (
@@ -1979,7 +1975,7 @@ function DroppedNotes({ notes, onCopy, onDismiss }: DroppedNotesProps) {
               variant="ghost"
               size="icon-xs"
               onClick={() => onCopy(index)}
-              aria-label={MD_BUILDER_TEXT.copyNote}
+              aria-label={MD_BUILDER_COPY.copyNote}
             >
               <Copy />
             </Button>
@@ -1989,7 +1985,7 @@ function DroppedNotes({ notes, onCopy, onDismiss }: DroppedNotesProps) {
             variant="ghost"
             size="icon-xs"
             onClick={() => onDismiss(index)}
-            aria-label={MD_BUILDER_TEXT.dismiss}
+            aria-label={MD_BUILDER_COPY.dismiss}
           >
             <X />
           </Button>
@@ -2023,7 +2019,7 @@ function PendingAgentNote({ text }: { text: string }) {
     <div role="status" className="relative flex gap-1.5">
       <ReplyMarker />
       <p className="md-breathing min-w-0 flex-1 whitespace-pre-wrap text-xs text-muted-foreground wrap-break-word">
-        {AGENT_PREFIX} {text}
+        {MD_BUILDER_COPY.agentNote(text)}
       </p>
     </div>
   );

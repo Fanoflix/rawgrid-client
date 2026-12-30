@@ -21,6 +21,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { COMMON_COPY } from "@/copy/common";
+import { SETTINGS_COPY } from "@/copy/settings";
 import {
   FONT_OPTIONS,
   THEME_COLOR_KEYS,
@@ -43,38 +45,6 @@ import { useSettingsJsonView } from "@/lib/use-settings-json-view";
 import { useThemeToggle } from "@/lib/use-theme-toggle";
 import { cn } from "@/lib/utils";
 
-const SETTINGS_TEXT = {
-  trigger: "settings",
-  title: "settings",
-  close: "close settings",
-  editInJson: "edit in json",
-  editInForm: "edit in form",
-  fonts: "fonts",
-  fontSize: "font size",
-  reset: "reset",
-  fontLabels: { ui: "ui font", mono: "code font" },
-  theme: "theme",
-  mode: "mode",
-  light: "light",
-  dark: "dark",
-  modifying: "modifying",
-  themeMode: "theme mode",
-  colorLabels: { background: "background", primary: "primary", secondary: "secondary" },
-  colorHints: {
-    background: "the page, panels and popovers",
-    primary: "buttons, highlights, active states",
-    secondary: "comment cards, muted surfaces",
-  },
-  resetMode: "reset colors for this mode",
-  hexLabel: "hex",
-  jsonHint:
-    "every setting is listed. click a swatch or ▾ to pick a value. valid json applies as you type.",
-  jsonLabel: "settings json",
-  jsonValid: "valid · applied",
-  loadDefaults: "load defaults",
-  copyJson: "copy settings json",
-} as const;
-
 const THUMB_HALF_WIDTH_PX = 6;
 const JSON_EDITOR_FONT = { minSize: 12, maxSize: 12, defaultSize: 12 } as const;
 
@@ -89,7 +59,7 @@ export function SettingsPopover() {
             type="button"
             variant="outline"
             size="icon-xs"
-            aria-label={SETTINGS_TEXT.trigger}
+            aria-label={SETTINGS_COPY.title}
           />
         }
       >
@@ -113,7 +83,7 @@ function SettingsBody() {
   return (
     <>
       <div className="flex items-center gap-2">
-        <PopoverTitle>{SETTINGS_TEXT.title}</PopoverTitle>
+        <PopoverTitle>{SETTINGS_COPY.title}</PopoverTitle>
         <Button
           type="button"
           variant="outline"
@@ -122,7 +92,7 @@ function SettingsBody() {
           onClick={() => setIsJsonView(!isJsonView)}
         >
           {isJsonView ? <ListChecks /> : <Braces />}
-          {isJsonView ? SETTINGS_TEXT.editInForm : SETTINGS_TEXT.editInJson}
+          {isJsonView ? SETTINGS_COPY.editInForm : SETTINGS_COPY.editInJson}
         </Button>
         <PopoverClose
           render={
@@ -130,7 +100,7 @@ function SettingsBody() {
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={SETTINGS_TEXT.close}
+              aria-label={SETTINGS_COPY.close}
             />
           }
         >
@@ -145,13 +115,13 @@ function SettingsBody() {
 function SettingsForm() {
   return (
     <div className="flex flex-col gap-4">
-      <SettingsSection title={SETTINGS_TEXT.fonts}>
+      <SettingsSection title={SETTINGS_COPY.fonts}>
         <FontScaleSetting />
         <FontSetting slot="ui" />
         <FontSetting slot="mono" />
       </SettingsSection>
       <div className="h-px w-full bg-border" />
-      <SettingsSection title={SETTINGS_TEXT.theme}>
+      <SettingsSection title={SETTINGS_COPY.theme}>
         <ThemeColorsSetting />
       </SettingsSection>
     </div>
@@ -185,7 +155,7 @@ function FontScaleSetting() {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span id={labelId}>{SETTINGS_TEXT.fontSize}</span>
+        <span id={labelId}>{SETTINGS_COPY.fontSize}</span>
         <span className="font-mono text-10 text-muted-foreground">
           {fontScalePercentLabel(level)}
         </span>
@@ -197,7 +167,7 @@ function FontScaleSetting() {
           disabled={level === FONT_SCALE.defaultLevel}
           onClick={resetFontScale}
         >
-          {SETTINGS_TEXT.reset}
+          {COMMON_COPY.reset}
         </Button>
       </div>
       <div className="flex flex-col gap-1.5 px-3">
@@ -242,7 +212,7 @@ function FontSetting({ slot }: { slot: FontSlot }) {
 
   return (
     <div className="flex items-center gap-2">
-      <span>{SETTINGS_TEXT.fontLabels[slot]}</span>
+      <span>{SETTINGS_COPY.fontLabels[slot]}</span>
       <Select
         items={items}
         value={effectiveFont(theme, slot)}
@@ -251,7 +221,7 @@ function FontSetting({ slot }: { slot: FontSlot }) {
         <SelectTrigger
           size="xs"
           className="ml-auto min-w-40 border-border bg-background"
-          aria-label={SETTINGS_TEXT.fontLabels[slot]}
+          aria-label={SETTINGS_COPY.fontLabels[slot]}
         >
           <SelectValue />
         </SelectTrigger>
@@ -280,7 +250,7 @@ function ThemeColorsSetting() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span>{SETTINGS_TEXT.mode}</span>
+        <span>{SETTINGS_COPY.mode}</span>
         <span className="ml-auto flex">
           <Button
             type="button"
@@ -289,7 +259,7 @@ function ThemeColorsSetting() {
             onClick={() => setTheme(false)}
             aria-pressed={!isDark}
           >
-            {SETTINGS_TEXT.light}
+            {COMMON_COPY.themeModes.light}
           </Button>
           <Button
             type="button"
@@ -299,27 +269,28 @@ function ThemeColorsSetting() {
             onClick={() => setTheme(true)}
             aria-pressed={isDark}
           >
-            {SETTINGS_TEXT.dark}
+            {COMMON_COPY.themeModes.dark}
           </Button>
         </span>
       </div>
       <p className="text-muted-foreground" aria-live="polite">
-        {SETTINGS_TEXT.modifying}{" "}
-        <span className="text-foreground">{mode}</span>{" "}
-        {SETTINGS_TEXT.themeMode}
+        {SETTINGS_COPY.colorsTitle[mode]}
       </p>
       {THEME_COLOR_KEYS.map((key) => (
         <div key={key} className="flex items-center gap-2">
           <span className="flex min-w-0 flex-col">
-            <span>{SETTINGS_TEXT.colorLabels[key]}</span>
+            <span>{SETTINGS_COPY.colorLabels[key]}</span>
             <span className="truncate text-10 text-muted-foreground">
-              {SETTINGS_TEXT.colorHints[key]}
+              {SETTINGS_COPY.colorHints[key]}
             </span>
           </span>
           <span className="ml-auto flex items-center gap-1">
             <ColorInput
               key={`${mode}-${key}`}
-              label={`${mode} ${SETTINGS_TEXT.colorLabels[key]}`}
+              label={SETTINGS_COPY.colorInputLabel(
+                SETTINGS_COPY.modeNames[mode],
+                SETTINGS_COPY.colorLabels[key]
+              )}
               hex={effectiveColor(theme, mode, key)}
               onChange={(hex) => setColor(mode, key, hex)}
             />
@@ -330,7 +301,7 @@ function ThemeColorsSetting() {
               disabled={!theme[mode][key]}
               onClick={() => setColor(mode, key, null)}
             >
-              {SETTINGS_TEXT.reset}
+              {COMMON_COPY.reset}
             </Button>
           </span>
         </div>
@@ -343,7 +314,7 @@ function ThemeColorsSetting() {
         disabled={!hasCustomColors}
         onClick={() => resetMode(mode)}
       >
-        {SETTINGS_TEXT.resetMode}
+        {SETTINGS_COPY.resetMode}
       </Button>
     </div>
   );
@@ -374,7 +345,7 @@ function ColorInput({ label, hex, onChange }: ColorInputProps) {
         value={draft}
         onChange={handleDraftChange}
         onBlur={handleDraftBlur}
-        aria-label={`${label} ${SETTINGS_TEXT.hexLabel}`}
+        aria-label={SETTINGS_COPY.hexInputLabel(label)}
         aria-invalid={!isValid}
         spellCheck={false}
         className="h-6 w-24 border border-l-0 border-border px-1.5 font-mono"
@@ -396,7 +367,7 @@ function SettingsJsonView() {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-muted-foreground">{SETTINGS_TEXT.jsonHint}</p>
+      <p className="text-muted-foreground">{SETTINGS_COPY.jsonHint}</p>
       <div className="h-80 border border-border">
         <JsonEditor
           ref={editorRef}
@@ -404,7 +375,7 @@ function SettingsJsonView() {
           onChange={handleTextChange}
           fontSize={fontSize}
           extensions={extensions}
-          ariaLabel={SETTINGS_TEXT.jsonLabel}
+          ariaLabel={SETTINGS_COPY.jsonLabel}
         />
       </div>
       {errors.length > 0 ? (
@@ -416,13 +387,13 @@ function SettingsJsonView() {
           ))}
         </ul>
       ) : (
-        <p className="font-mono text-10 text-muted-foreground">{SETTINGS_TEXT.jsonValid}</p>
+        <p className="font-mono text-10 text-muted-foreground">{SETTINGS_COPY.jsonValid}</p>
       )}
       <div className="flex justify-end gap-1">
         <Button type="button" variant="outline" size="xs" onClick={loadDefaults}>
-          {SETTINGS_TEXT.loadDefaults}
+          {SETTINGS_COPY.loadDefaults}
         </Button>
-        <CopyButton value={text} ariaLabel={SETTINGS_TEXT.copyJson} />
+        <CopyButton value={text} ariaLabel={SETTINGS_COPY.copyJson} />
       </div>
       <SettingsFieldPopover
         openField={openField}

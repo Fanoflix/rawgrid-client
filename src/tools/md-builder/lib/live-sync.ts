@@ -1,3 +1,5 @@
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
+import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
 import {
   containsCriticMarkup,
@@ -116,40 +118,6 @@ export interface RebaseResult {
 export const AGENT_PREFIX = "agent:";
 export const MAX_EVENTS = 500;
 
-const REJECTION_TEXT: Record<RejectionReason, string> = {
-  unknown_thread: "there is no thread with that id. call get_document for the current threads.",
-  thread_resolved: "that thread was already resolved.",
-  new_activity:
-    "the user added to that thread after the seq you read. call get_document, read their latest note, then decide again.",
-  not_found: "that text is not in the document. call get_document and copy the text exactly.",
-  ambiguous: "that text appears more than once. include more surrounding text so it matches once.",
-  overlaps_thread:
-    "that text overlaps a commented passage. use apply_change or reply on that thread instead.",
-  contains_markup: "criticmarkup ({== ==}, {>> <<}) is not allowed in text you send.",
-  crosses_block: "a comment can only cover text within one line.",
-  empty_text: "the text is empty.",
-  stale_seq:
-    "md builder reloaded after you read the document, so thread ids and seq changed. call get_document and try again.",
-  document_not_found:
-    "md builder couldn't find this document in your project folder. pass documentPath, the path of the markdown file.",
-  document_ambiguous:
-    "several files in your project have this document's name and first line. pass documentPath with the one open in md builder. matches:",
-  image_not_found: "there is no image file at that path.",
-  not_an_image: "that file is not a png, jpg, gif, webp, avif or svg image.",
-  outside_project:
-    "the image is outside your project folder. copy it into the project, for example next to the document, and pass the copy's path.",
-  image_too_large: "the image is over 10 MB. use a smaller copy.",
-  bridge_outdated:
-    "this @rawgrid/client-mcp is too old to read images. ask the user to run /mcp and reconnect rawgrid, or start a new session.",
-  not_connected: "md builder is not connected to this session.",
-};
-
-export const DROPPED_TEXT = {
-  threadGone: "this thread was resolved before your change reached it",
-  textChanged: "the agent changed the text you commented on before you saved",
-  overlaps: "the agent commented on the same text before you saved",
-} as const;
-
 export function emptyLog(firstSeq = 0): LiveLog {
   return { seq: firstSeq, firstSeq, events: [], userActivity: {}, resolvedIds: [] };
 }
@@ -165,6 +133,10 @@ export function parseThreadKey(key: string) {
 
 export function authorOf(note: string): NoteAuthor {
   return note.trimStart().toLowerCase().startsWith(AGENT_PREFIX) ? "agent" : "user";
+}
+
+export function noteForDisplay(note: string) {
+  return authorOf(note) === "agent" ? MD_BUILDER_COPY.agentNote(stripAuthor(note)) : note;
 }
 
 export function stripAuthor(note: string) {
@@ -197,7 +169,7 @@ export function agentNote(text: string, at: string | null = null) {
 }
 
 export function rejectionMessage(reason: RejectionReason) {
-  return `rejected (${reason}): ${REJECTION_TEXT[reason]}`;
+  return MD_BUILDER_AGENT_COPY.rejected(reason, MD_BUILDER_AGENT_COPY.rejections[reason]);
 }
 
 function reject(reason: RejectionReason): AgentOutcome {
@@ -479,8 +451,8 @@ function textOf(op: UserOp) {
 }
 
 function droppedReason(op: UserOp, doc: ReviewDocument) {
-  if (op.kind !== "comment" && op.kind !== "restore") return DROPPED_TEXT.threadGone;
-  return overlapsComment(doc.comments, op.start, op.end) ? DROPPED_TEXT.overlaps : DROPPED_TEXT.textChanged;
+  if (op.kind !== "comment" && op.kind !== "restore") return MD_BUILDER_COPY.fragments.droppedReasons.threadGone;
+  return overlapsComment(doc.comments, op.start, op.end) ? MD_BUILDER_COPY.fragments.droppedReasons.overlaps : MD_BUILDER_COPY.fragments.droppedReasons.textChanged;
 }
 
 export function mapPendingThroughChange(pending: UserOp[], change: SourceChange) {
@@ -494,7 +466,7 @@ export function mapPendingThroughChange(pending: UserOp[], change: SourceChange)
     const start = mapPosition(op.start, change);
     const end = mapPosition(op.end, change);
     if (start === null || end === null || touchesChange(op.start, op.end, change)) {
-      dropped.push({ op, text: textOf(op), reason: DROPPED_TEXT.textChanged });
+      dropped.push({ op, text: textOf(op), reason: MD_BUILDER_COPY.fragments.droppedReasons.textChanged });
       continue;
     }
     kept.push({ ...op, start, end });
@@ -642,15 +614,15 @@ function stringArg(args: Record<string, unknown>, key: string) {
 export function imageRequestFrom(args: Record<string, unknown>): ImageRequest | string {
   const path = stringArg(args, "path");
   const after = stringArg(args, "after");
-  if (!path?.trim()) return "missing or invalid argument: path";
-  if (after === null) return "missing or invalid argument: after";
+  if (!path?.trim()) return MD_BUILDER_AGENT_COPY.invalidArgument("path");
+  if (after === null) return MD_BUILDER_AGENT_COPY.invalidArgument("after");
   const alt = (stringArg(args, "alt") ?? "").replace(/[[\]\n]/g, " ").trim();
   const documentPath = stringArg(args, "documentPath")?.trim() || null;
   return { path: path.trim(), alt, after, documentPath };
 }
 
 export function agentCallFrom(tool: string, args: Record<string, unknown>): AgentCall | string {
-  const missing = (key: string) => `missing or invalid argument: ${key}`;
+  const missing = MD_BUILDER_AGENT_COPY.invalidArgument;
   if (tool === "reply") {
     const threadId = stringArg(args, "threadId");
     const text = stringArg(args, "text");
@@ -680,7 +652,7 @@ export function agentCallFrom(tool: string, args: Record<string, unknown>): Agen
     if (text === null) return missing("text");
     return { tool, quote, text };
   }
-  return `unknown tool: ${tool}`;
+  return MD_BUILDER_AGENT_COPY.unknownTool(tool);
 }
 
 export function unansweredThreadSeqs(document: ReviewDocument, seq: number): Record<number, number> {

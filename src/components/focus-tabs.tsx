@@ -34,7 +34,7 @@ export function FocusTabs({
           isHidden && "opacity-40 hover:opacity-100"
         )}
       >
-        {TOOL_REGISTRY[toolId].name.toLowerCase()}
+        {TOOL_REGISTRY[toolId].name}
       </button>
     );
   }

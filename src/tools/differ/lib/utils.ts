@@ -1,11 +1,11 @@
 import { Change, diff, type Chunk, type DiffConfig } from "@codemirror/merge";
 import type { Text } from "@codemirror/state";
 
+import { DIFFER_COPY } from "@/copy/differ";
 import type { DiffSide, DifferSettings } from "@/tools/differ/lib/constants";
 import {
   DEFAULT_DIFFER_SETTINGS,
   DIFFER_CONFIG,
-  DIFFER_COPY,
 } from "@/tools/differ/lib/constants";
 import { prettifyJson } from "@/tools/json-prettify/lib/utils";
 
@@ -72,7 +72,7 @@ export function formatJsonSide(text: string): SideFormatResult {
   if (!text.trim()) return { text, error: null };
   const result = prettifyJson(text, DIFFER_CONFIG.jsonIndent, true);
   if (result.error) {
-    return { text, error: `${DIFFER_COPY.jsonErrorPrefix} ${result.error}` };
+    return { text, error: DIFFER_COPY.jsonError(result.error) };
   }
   return { text: result.value, error: null };
 }
@@ -186,7 +186,7 @@ export function summarizeChunks(
 export function describeChangePosition(summary: DiffSummary) {
   const total = summary.changeCount;
   if (summary.activeChange < 0) {
-    return total === 1 ? "1 change" : `${total} changes`;
+    return DIFFER_COPY.changeCount(total);
   }
   return `${summary.activeChange + 1}/${total}`;
 }

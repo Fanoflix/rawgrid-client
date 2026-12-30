@@ -5,6 +5,7 @@ import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { JsonEditor } from "@/components/json-editor";
+import { JWT_DECODER_COPY } from "@/copy/jwt-decoder";
 import { useJwtDecoderWithCommands as useJwtDecoder } from "@/tools/jwt-decoder/lib/use-jwt-decoder-commands";
 
 export function JwtDecoderTool() {
@@ -23,23 +24,18 @@ export function JwtDecoderTool() {
         data-overflow-tooltip
         className="flex items-center border-b border-border px-1 h-8 gap-1"
       >
-        <ToolInfo
-          name="jwt decoder"
-          description="decode jwt header + payload as json."
-          triggerText="help"
-          detailed={`paste a token like {"<header.payload.signature>"}, or edit the decoded json and hit "confirm edits" to rebuild the token. the signature is kept as-is, so an edited token won't verify.`}
-        />
+        <ToolInfo toolId="jwt-decoder" detailed={JWT_DECODER_COPY.help} />
         <Input
           value={state.token}
           onChange={handleTokenChange}
           onKeyDown={(event) => {
             if (event.key === "Tab") event.preventDefault();
           }}
-          placeholder="jwt"
+          placeholder={JWT_DECODER_COPY.tokenPlaceholder}
           className="rounded-none text-xs font-medium truncate"
         />
         {state.hasDraft && (
-          <Hint label={state.draftError ?? "rebuild the token from the edited json"}>
+          <Hint label={state.draftError ?? JWT_DECODER_COPY.confirmEditsHint}>
             <span className="shrink-0">
               <Button
                 type="button"
@@ -48,7 +44,7 @@ export function JwtDecoderTool() {
                 onClick={confirmEdits}
                 disabled={state.draftError !== null}
               >
-                {state.draftError ?? "confirm edits"}
+                {state.draftError ?? JWT_DECODER_COPY.confirmEdits}
               </Button>
             </span>
           </Hint>
@@ -59,13 +55,13 @@ export function JwtDecoderTool() {
           value={state.editorJson}
           onChange={handleOutputChange}
           fontSize={state.fontSize}
-          placeholder="decoded json"
-          ariaLabel="decoded json"
+          placeholder={JWT_DECODER_COPY.decodedJson}
+          ariaLabel={JWT_DECODER_COPY.decodedJson}
         />
         <div className="absolute right-1 top-1 flex gap-0 opacity-0 transition-opacity group-hover:opacity-100">
           <CopyButton
             value={state.editorJson}
-            ariaLabel="copy decoded json"
+            ariaLabel={JWT_DECODER_COPY.copyDecodedJson}
           />
           <FontSizeButtons
             onIncrease={increaseFont}

@@ -1,3 +1,5 @@
+import { JSON_SEARCH_COPY } from "@/copy/json-search";
+
 interface QueryConfig {
   fields: string[];
   preLines: number;
@@ -57,7 +59,7 @@ export function parseJsonLines(rawJson: string): ParsedJson {
     if (error instanceof Error) {
       return { lines: [], error: error.message };
     }
-    return { lines: [], error: "Invalid JSON input." };
+    return { lines: [], error: JSON_SEARCH_COPY.invalidJson };
   }
 }
 

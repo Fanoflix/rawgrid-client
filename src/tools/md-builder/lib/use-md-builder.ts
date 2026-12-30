@@ -8,6 +8,9 @@ import {
   useState,
 } from "react";
 
+import { COMMON_COPY } from "@/copy/common";
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
+import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import type {
   ClientMcpCallResult,
   ClientMcpImage,
@@ -30,7 +33,6 @@ import {
   CANCEL_SHORTCUT,
   LIVE_TOOL_NAMES,
   MD_BUILDER_CONFIG,
-  MD_BUILDER_TEXT,
   PASTED_DOCUMENT_NAME,
 } from "@/tools/md-builder/lib/constants";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
@@ -602,7 +604,7 @@ export function useMdBuilder() {
       try {
         loadDocument(await readHandle(nextHandle), options);
       } catch {
-        showNotice(MD_BUILDER_TEXT.loadError);
+        showNotice(MD_BUILDER_COPY.loadError);
       }
     },
     [loadDocument, showNotice]
@@ -613,7 +615,7 @@ export function useMdBuilder() {
       try {
         loadDocument(await readFile(file));
       } catch {
-        showNotice(MD_BUILDER_TEXT.loadError);
+        showNotice(MD_BUILDER_COPY.loadError);
       }
     },
     [loadDocument, showNotice]
@@ -626,7 +628,7 @@ export function useMdBuilder() {
         return;
       }
       setConfirmation({
-        message: MD_BUILDER_TEXT.discardPrompt,
+        message: MD_BUILDER_COPY.discardPrompt,
         confirmLabel,
         onConfirm: action,
       });
@@ -648,11 +650,11 @@ export function useMdBuilder() {
   }, [openHandle]);
 
   function openFile() {
-    guardUnsaved(() => void pickAndOpen(), MD_BUILDER_TEXT.open);
+    guardUnsaved(() => void pickAndOpen(), MD_BUILDER_COPY.open);
   }
 
   const uploadFile = useCallback(() => {
-    guardUnsaved(() => fileInputRef.current?.click(), MD_BUILDER_TEXT.upload);
+    guardUnsaved(() => fileInputRef.current?.click(), MD_BUILDER_COPY.upload);
   }, [guardUnsaved]);
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -666,7 +668,7 @@ export function useMdBuilder() {
     guardUnsaved(async () => {
       try {
         if (!(await requestHandlePermission(rememberedHandle))) {
-          showNotice(MD_BUILDER_TEXT.permissionError);
+          showNotice(MD_BUILDER_COPY.permissionError);
           return;
         }
         if (needsFileAccess) {
@@ -675,16 +677,16 @@ export function useMdBuilder() {
         }
         await openHandle(rememberedHandle);
       } catch {
-        showNotice(MD_BUILDER_TEXT.loadError);
+        showNotice(MD_BUILDER_COPY.loadError);
       }
-    }, MD_BUILDER_TEXT.reopen);
+    }, MD_BUILDER_COPY.reopenFile);
   }
 
   const refresh = useCallback(() => {
     if (!handle) return;
     guardUnsaved(
       () => void openHandle(handle, { isRefresh: true }),
-      MD_BUILDER_TEXT.refresh
+      MD_BUILDER_COPY.refresh
     );
   }, [guardUnsaved, handle, openHandle]);
 
@@ -736,9 +738,9 @@ export function useMdBuilder() {
         if (viewRef.current.name !== target.name) {
           showDocument({ ...viewRef.current, name: target.name });
         }
-        showNotice(MD_BUILDER_TEXT.saved);
+        showNotice(MD_BUILDER_COPY.saved);
       } catch {
-        showNotice(MD_BUILDER_TEXT.saveError);
+        showNotice(MD_BUILDER_COPY.saveError);
       }
     },
     [exportedMarkdown, keepHandle, publish, showDocument, showNotice]
@@ -762,7 +764,7 @@ export function useMdBuilder() {
         lastModifiedRef.current = modified;
         setLastModified(modified);
       })
-      .catch(() => showNotice(MD_BUILDER_TEXT.saveError));
+      .catch(() => showNotice(MD_BUILDER_COPY.saveError));
   }, [showNotice]);
 
   const applyAgentChange = useCallback(
@@ -802,7 +804,7 @@ export function useMdBuilder() {
         const end = mapPosition(openComposer.range.end, change);
         if (start === null || end === null) {
           setComposer(null);
-          showNotice(MD_BUILDER_TEXT.composerMoved);
+          showNotice(MD_BUILDER_COPY.composerMoved);
         } else {
           setComposer({ ...openComposer, range: { start, end } });
         }
@@ -857,7 +859,7 @@ export function useMdBuilder() {
           value: {
             seq: syncRef.current.log.seq,
             reloaded: true,
-            note: MD_BUILDER_TEXT.agentReloaded,
+            note: MD_BUILDER_AGENT_COPY.reloaded,
             events: [],
           },
         };
@@ -944,14 +946,14 @@ export function useMdBuilder() {
 
   const respondToAgent = useCallback(
     async (tool: string, args: Record<string, unknown>): Promise<ClientMcpCallResult> => {
-      if (!viewRef.current.source) return { ok: false, error: MD_BUILDER_TEXT.liveNoDocument };
+      if (!viewRef.current.source) return { ok: false, error: MD_BUILDER_AGENT_COPY.noDocument };
       if (tool === LIVE_TOOL_NAMES.setStatus) {
         const text = typeof args.text === "string" ? args.text.trim() : "";
         const threadId =
           typeof args.threadId === "string" ? parseThreadKey(args.threadId) : null;
         setAgentStatus({
           isWorking: true,
-          text: text.slice(0, AGENT_STATUS_MAX_LENGTH) || MD_BUILDER_TEXT.agentThinking,
+          text: text.slice(0, AGENT_STATUS_MAX_LENGTH) || MD_BUILDER_COPY.agentThinking,
           threadId,
         });
         return { ok: true, value: { shown: true } };
@@ -960,19 +962,19 @@ export function useMdBuilder() {
         const sinceSeq =
           typeof args.sinceSeq === "number" ? args.sinceSeq : syncRef.current.log.seq;
         setPendingReplySeqs((current) => unreadReplySeqs(current, sinceSeq));
-        setAgentStatus({ isWorking: false, text: MD_BUILDER_TEXT.agentWaiting, threadId: null });
+        setAgentStatus({ isWorking: false, text: MD_BUILDER_COPY.agentWaiting, threadId: null });
         const result = await waitForActivity(args);
         const value = result.ok ? (result.value as { seq: number; events?: unknown[] }) : null;
         if (value?.events?.length) {
           setAgentReadSeq(value.seq);
-          setAgentStatus({ isWorking: true, text: MD_BUILDER_TEXT.agentThinking, threadId: null });
+          setAgentStatus({ isWorking: true, text: MD_BUILDER_COPY.agentThinking, threadId: null });
         }
         return result;
       }
       setAgentStatus((current) =>
         current?.isWorking
           ? current
-          : { isWorking: true, text: MD_BUILDER_TEXT.agentThinking, threadId: null }
+          : { isWorking: true, text: MD_BUILDER_COPY.agentThinking, threadId: null }
       );
       if (tool === LIVE_TOOL_NAMES.getDocument) {
         const hint = typeof args.documentPath === "string" ? args.documentPath.trim() : "";
@@ -1029,7 +1031,7 @@ export function useMdBuilder() {
 
   function showAgentWaiting() {
     setIsAgentAway(false);
-    setAgentStatus({ isWorking: false, text: MD_BUILDER_TEXT.agentWaiting, threadId: null });
+    setAgentStatus({ isWorking: false, text: MD_BUILDER_COPY.agentWaiting, threadId: null });
   }
 
   function followSession({ canWake, waitingSince }: ClientMcpSession) {
@@ -1043,7 +1045,7 @@ export function useMdBuilder() {
       return;
     }
     if (attention) {
-      setAgentStatus({ isWorking: true, text: MD_BUILDER_TEXT.agentReading, threadId: null });
+      setAgentStatus({ isWorking: true, text: MD_BUILDER_COPY.agentReading, threadId: null });
     }
   }
 
@@ -1082,7 +1084,7 @@ export function useMdBuilder() {
   async function connectToSession(session: ClientMcpSession) {
     if (handle) {
       const isAllowed = await requestHandlePermission(handle).catch(() => false);
-      if (!isAllowed) showNotice(MD_BUILDER_TEXT.permissionError);
+      if (!isAllowed) showNotice(MD_BUILDER_COPY.permissionError);
       setCanReconnect(isAllowed || fileTabId === null);
     }
     live.connect(session);
@@ -1117,7 +1119,7 @@ export function useMdBuilder() {
         setCanReconnect(isWritable);
         if (takeFileLaunch()) setIsLivePanelOpen(true);
       } catch {
-        if (isMounted && takeFileLaunch()) showNotice(MD_BUILDER_TEXT.loadError);
+        if (isMounted && takeFileLaunch()) showNotice(MD_BUILDER_COPY.loadError);
       }
     }
 
@@ -1133,9 +1135,9 @@ export function useMdBuilder() {
       requestHandlePermission(rememberedHandle)
         .then((isAllowed) => {
           if (isAllowed) setNeedsFileAccess(false);
-          else showNotice(MD_BUILDER_TEXT.permissionError);
+          else showNotice(MD_BUILDER_COPY.permissionError);
         })
-        .catch(() => showNotice(MD_BUILDER_TEXT.permissionError));
+        .catch(() => showNotice(MD_BUILDER_COPY.permissionError));
     };
     document.addEventListener("click", askForAccess, { once: true, capture: true });
     return () => document.removeEventListener("click", askForAccess, { capture: true });
@@ -1198,7 +1200,7 @@ export function useMdBuilder() {
         const text =
           agentStatus.isWorking && agentStatus.threadId === threadId
             ? agentStatus.text
-            : MD_BUILDER_TEXT.agentThinking;
+            : MD_BUILDER_COPY.agentThinking;
         return [threadId, text];
       })
     ) as Record<number, string>;
@@ -1220,15 +1222,15 @@ export function useMdBuilder() {
         const target = await pickSaveLocation(reviewDoc.name);
         if (target) await writeTo(target);
       } catch {
-        showNotice(MD_BUILDER_TEXT.saveError);
+        showNotice(MD_BUILDER_COPY.saveError);
       }
       return;
     }
     const onDisk = await lastModifiedOf(handle);
     if (onDisk !== null && onDisk !== lastModified) {
       setConfirmation({
-        message: MD_BUILDER_TEXT.diskChangedPrompt,
-        confirmLabel: MD_BUILDER_TEXT.save,
+        message: MD_BUILDER_COPY.diskChangedPrompt,
+        confirmLabel: COMMON_COPY.save,
         onConfirm: () => void writeTo(handle),
       });
       return;
@@ -1264,16 +1266,16 @@ export function useMdBuilder() {
 
   async function copyAgentPrompt() {
     if (isLive) {
-      await navigator.clipboard.writeText(MD_BUILDER_TEXT.livePrompt);
-      showNotice(MD_BUILDER_TEXT.copiedLivePrompt);
+      await navigator.clipboard.writeText(MD_BUILDER_AGENT_COPY.prompt);
+      showNotice(MD_BUILDER_COPY.copiedLivePrompt);
       return;
     }
     await navigator.clipboard.writeText(agentBriefFor(reviewDoc.name, reviewDoc.source));
-    showNotice(MD_BUILDER_TEXT.copiedAgentBrief);
+    showNotice(MD_BUILDER_COPY.copiedAgentBrief);
   }
 
   const showPasteView = useCallback(() => {
-    guardUnsaved(() => setView("paste"), MD_BUILDER_TEXT.paste);
+    guardUnsaved(() => setView("paste"), MD_BUILDER_COPY.paste);
   }, [guardUnsaved]);
 
   function cancelPaste() {
@@ -1301,7 +1303,7 @@ export function useMdBuilder() {
       setActiveCommentId(null);
       setComposer(null);
       setPendingSelection(null);
-    }, MD_BUILDER_TEXT.close);
+    }, COMMON_COPY.close);
   }
 
   function confirmPending() {
@@ -1404,11 +1406,11 @@ export function useMdBuilder() {
     const { range, anchor } = pendingSelection;
     const quote = reviewDoc.source.slice(range.start, range.end);
     if (containsCriticMarkup(quote)) {
-      showNotice(MD_BUILDER_TEXT.markupError);
+      showNotice(MD_BUILDER_COPY.markupError);
       return;
     }
     if (overlapsComment(reviewDoc.comments, range.start, range.end)) {
-      showNotice(MD_BUILDER_TEXT.overlapError);
+      showNotice(MD_BUILDER_COPY.overlapError);
       return;
     }
     setComposer({ range, anchor, quote });
@@ -1453,7 +1455,7 @@ export function useMdBuilder() {
       note: withNoteTime(trimmed, currentNoteTime()),
     });
     if (!isCommitted) {
-      showNotice(MD_BUILDER_TEXT.overlapError);
+      showNotice(MD_BUILDER_COPY.overlapError);
       return;
     }
     setComposer(null);
@@ -1510,7 +1512,7 @@ export function useMdBuilder() {
     });
     setResolvedList((current) => [...current, record].slice(-MAX_RESOLVED));
     setActiveCommentId((current) => (current === commentId ? null : current));
-    showNotice(MD_BUILDER_TEXT.resolvedNotice);
+    showNotice(MD_BUILDER_COPY.resolvedNotice);
   }
 
   function reopenThread(key: string) {
@@ -1518,17 +1520,17 @@ export function useMdBuilder() {
     if (!record) return;
     const range = reopenRange(viewRef.current, record.quote);
     if (!range) {
-      showNotice(MD_BUILDER_TEXT.reopenUnavailable);
+      showNotice(MD_BUILDER_COPY.reopenUnavailable);
       return;
     }
     const id = viewRef.current.nextId;
     if (!commitUserOp({ kind: "restore", id, ...range, notes: record.notes })) {
-      showNotice(MD_BUILDER_TEXT.reopenUnavailable);
+      showNotice(MD_BUILDER_COPY.reopenUnavailable);
       return;
     }
     setResolvedList((current) => current.filter((thread) => thread.key !== key));
     setSidebarTab("comments");
-    showNotice(MD_BUILDER_TEXT.reopenedNotice);
+    showNotice(MD_BUILDER_COPY.reopenedNotice);
     focusComment(id);
   }
 
@@ -1604,7 +1606,7 @@ export function useMdBuilder() {
         .catch(() => {
           if (file) void openCopy(file);
         });
-    }, MD_BUILDER_TEXT.open);
+    }, MD_BUILDER_COPY.open);
   }
 
   const state: MdBuilderState = {

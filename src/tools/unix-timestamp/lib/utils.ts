@@ -1,3 +1,4 @@
+import { UNIX_TIMESTAMP_COPY } from "@/copy/unix-timestamp";
 import type { TimestampFormatOption } from "@/tools/unix-timestamp/lib/constants";
 
 export interface TimestampResult {
@@ -69,9 +70,9 @@ export function formatTimestamp(
   const date = toDate(input);
   if (!date) {
     return {
-      gmt: "invalid",
-      local: "invalid",
-      prettyDate: "invalid",
+      gmt: UNIX_TIMESTAMP_COPY.invalid,
+      local: UNIX_TIMESTAMP_COPY.invalid,
+      prettyDate: UNIX_TIMESTAMP_COPY.invalid,
       prettyTime: "",
       isValid: false,
     };

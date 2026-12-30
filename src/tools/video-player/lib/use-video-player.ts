@@ -1,6 +1,7 @@
 import type { ChangeEvent, DragEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { VIDEO_PLAYER_COPY } from "@/copy/video-player";
 import { deleteAppState, readAppState, writeAppState } from "@/lib/storage";
 import {
   createVideoObjectUrl,
@@ -49,9 +50,7 @@ export function useVideoPlayer() {
       hasEditedRef.current = true;
 
       if (!isAcceptedVideoFile(file)) {
-        setError(
-          "Unsupported file format. Use mp4, webm, ogg, mov, mkv, or avi."
-        );
+        setError(VIDEO_PLAYER_COPY.unsupportedFormat);
         return;
       }
 

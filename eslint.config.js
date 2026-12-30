@@ -5,6 +5,10 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+const COPY_PROPS =
+  '/^(aria-label|ariaLabel|alt|title|placeholder|label|copyLabel|clearLabel|actionLabel)$/'
+const COPY_MESSAGE = 'Put UI text in src/copy and reference it from here.'
+
 export default defineConfig([
   globalIgnores(['dist', 'packages/*/dist']),
   {
@@ -18,6 +22,33 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/component-example.tsx', 'src/components/example.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'JSXText[value=/[A-Za-z]/]', message: COPY_MESSAGE },
+        {
+          selector: `JSXAttribute[name.name=${COPY_PROPS}] Literal[value=/[A-Za-z]/]`,
+          message: COPY_MESSAGE,
+        },
+        {
+          selector: `JSXAttribute[name.name=${COPY_PROPS}] TemplateElement[value.raw=/[A-Za-z]/]`,
+          message: COPY_MESSAGE,
+        },
+        {
+          selector: 'JSXAttribute[name.name="detailed"] > Literal',
+          message: COPY_MESSAGE,
+        },
+        {
+          selector:
+            ':matches(JSXElement, JSXFragment) > JSXExpressionContainer > :matches(Literal, ConditionalExpression > Literal)[value=/[A-Za-z]/]',
+          message: COPY_MESSAGE,
+        },
+      ],
     },
   },
 ])

@@ -13,7 +13,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Button, buttonVariants } from "./ui/button";
+import { BRAND_COPY } from "@/copy/brand";
+import { COMMON_COPY } from "@/copy/common";
+import { SHELL_COPY } from "@/copy/shell";
 import { subscribe } from "@/lib/command-bus";
+import { LINKS } from "@/lib/links";
 import { HOVER_COMMAND } from "@/lib/tool-hover";
 import { cn, hasModKey, MOD_KEY_LABEL } from "@/lib/utils";
 import { TOOL_REGISTRY, type ToolId } from "@/lib/tool-registry";
@@ -29,7 +33,7 @@ interface ToolHint {
 }
 
 const HINT_EXIT_MS = 200;
-const FOCUS_HOTKEY_KEYS = [MOD_KEY_LABEL, "⇧", "F"];
+const FOCUS_HOTKEY_KEYS = [MOD_KEY_LABEL, COMMON_COPY.keys.shift, "F"];
 
 function isFocusHotkey(event: KeyboardEvent) {
   return hasModKey(event) && event.shiftKey && event.key.toLowerCase() === "f";
@@ -111,14 +115,14 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
       )}
     >
       <p className="flex min-w-0 items-center overflow-hidden flex-nowrap text-nowrap gap-0.75 text-xs">
-        small toolbox —{" "}
+        {SHELL_COPY.tagline}{" "}
         <a
-          href="https://ammarnasir.com"
+          href={LINKS.author}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary tracking-[0.05rem]"
         >
-          ammarnasir.com
+          {BRAND_COPY.authorSite}
         </a>
         <Button
           size="xs"
@@ -127,16 +131,16 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
           className="ml-1.5"
           render={
             <a
-              href="https://github.com/Fanoflix/rawgrid-client"
+              href={LINKS.repository}
               target="_blank"
               rel="noopener noreferrer"
             />
           }
         >
-          star // contribute
+          {BRAND_COPY.starAndContribute}
           <img
             src="github.svg"
-            alt="GitHub"
+            alt={BRAND_COPY.gitHub}
             className="size-3 invert dark:invert-0"
           />
         </Button>
@@ -152,7 +156,7 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
             <span className="text-muted-foreground/40">/</span>
             <span className="truncate">{hoveredTool.name}</span>
             <span className="truncate text-muted-foreground">
-              {hoveredTool.description}
+              {hoveredTool.summary}
             </span>
           </span>
         )}
@@ -170,7 +174,7 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
             />
             <Button size="xs" variant="outline" onClick={resetLayout}>
               <RotateCcw />
-              Reset
+              {COMMON_COPY.reset}
             </Button>
           </>
         )}
@@ -189,13 +193,11 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
             aria-pressed={isFocused}
           >
             <FocusIcon isOff={isFocused} className="size-3" />
-            focus mode
+            {SHELL_COPY.focusMode}
             <Kbd keys={FOCUS_HOTKEY_KEYS} />
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            {isFocused
-              ? "back to your layout (esc)"
-              : "give the hovered tool the whole grid"}
+            {isFocused ? SHELL_COPY.exitFocusHint : SHELL_COPY.enterFocusHint}
           </TooltipContent>
         </Tooltip>
 
@@ -205,7 +207,7 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
           onClick={() => setEditMode(!isEditMode)}
         >
           <Pencil />
-          {isEditMode ? "done" : "edit spaces"}
+          {isEditMode ? SHELL_COPY.finishEditing : SHELL_COPY.editSpaces}
         </Button>
 
         <ThemeToggle />

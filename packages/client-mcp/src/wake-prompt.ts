@@ -1,5 +1,5 @@
 const OPENING =
-  "The user commented on the document connected to this chat in rawgrid's md builder. Nothing failed: this message only wakes you up.";
+  "The user commented on the document connected to this chat in Rawgrid's MD Builder. Nothing failed: this message only wakes you up.";
 const CLOSING = "Then end your turn. You are woken again when the user comments next.";
 
 export function wakePromptFor(sinceSeq: number | null) {

@@ -1,5 +1,6 @@
 import type { SyntaxNode, Tree } from "@lezer/common";
 
+import { SETTINGS_COPY } from "@/copy/settings";
 import {
   FONT_OPTIONS,
   FONT_SLOTS,
@@ -87,7 +88,7 @@ function unknownKeyErrors(
     .filter((key) => !allowed.includes(key))
     .map((key) => ({
       path: `${pathPrefix}${key}`,
-      message: `unknown key, expected one of ${quoteList(allowed)}`,
+      message: SETTINGS_COPY.errors.unknownKey(quoteList(allowed)),
     }));
 }
 
@@ -97,10 +98,10 @@ export function parseSettingsJson(text: string): SettingsJsonResult {
     parsed = JSON.parse(text);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return { settings: null, errors: [{ path: "json", message }] };
+    return { settings: null, errors: [{ path: SETTINGS_COPY.errors.documentPath, message }] };
   }
   if (!isPlainObject(parsed)) {
-    return { settings: null, errors: [{ path: "json", message: "expected an object" }] };
+    return { settings: null, errors: [{ path: SETTINGS_COPY.errors.documentPath, message: SETTINGS_COPY.errors.expectedObject }] };
   }
 
   const errors: SettingsJsonError[] = unknownKeyErrors(parsed, ROOT_KEYS, "");
@@ -114,14 +115,14 @@ export function parseSettingsJson(text: string): SettingsJsonResult {
     } else {
       errors.push({
         path: "fontSize",
-        message: `expected one of ${quoteList(FONT_SIZE_PERCENTS)}`,
+        message: SETTINGS_COPY.errors.expectedOneOf(quoteList(FONT_SIZE_PERCENTS)),
       });
     }
   }
 
   if (parsed.fonts !== undefined) {
     if (!isPlainObject(parsed.fonts)) {
-      errors.push({ path: "fonts", message: "expected an object" });
+      errors.push({ path: "fonts", message: SETTINGS_COPY.errors.expectedObject });
     } else {
       errors.push(...unknownKeyErrors(parsed.fonts, FONT_SLOTS, "fonts."));
       for (const slot of FONT_SLOTS) {
@@ -131,7 +132,7 @@ export function parseSettingsJson(text: string): SettingsJsonResult {
         if (typeof value === "string" && ids.includes(value)) {
           theme.fonts[slot] = value;
         } else {
-          errors.push({ path: `fonts.${slot}`, message: `expected one of ${quoteList(ids)}` });
+          errors.push({ path: `fonts.${slot}`, message: SETTINGS_COPY.errors.expectedOneOf(quoteList(ids)) });
         }
       }
     }
@@ -141,7 +142,7 @@ export function parseSettingsJson(text: string): SettingsJsonResult {
     const colors = parsed[mode];
     if (colors === undefined) continue;
     if (!isPlainObject(colors)) {
-      errors.push({ path: mode, message: "expected an object" });
+      errors.push({ path: mode, message: SETTINGS_COPY.errors.expectedObject });
       continue;
     }
     errors.push(...unknownKeyErrors(colors, THEME_COLOR_KEYS, `${mode}.`));
@@ -154,7 +155,7 @@ export function parseSettingsJson(text: string): SettingsJsonResult {
       } else {
         errors.push({
           path: `${mode}.${key}`,
-          message: "expected a hex color like \"#e7000b\"",
+          message: SETTINGS_COPY.errors.expectedHexColor,
         });
       }
     }

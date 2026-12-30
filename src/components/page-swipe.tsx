@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { BRAND_COPY } from "@/copy/brand";
 import { SwipeNavigateContext } from "@/lib/use-swipe-navigate";
 
 const SWIPE_HALF_DURATION_MS = 200;
@@ -163,7 +164,7 @@ export function PageSwipeProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none invisible fixed inset-0 z-[101] flex flex-col items-center justify-center gap-3 text-black dark:text-white"
       >
         <span aria-hidden className="rawgrid-logo size-16" />
-        <span className="text-lg font-medium tracking-tight">rawgrid</span>
+        <span className="text-lg font-medium tracking-tight">{BRAND_COPY.name}</span>
       </div>
     </SwipeNavigateContext.Provider>
   );

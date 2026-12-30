@@ -1,5 +1,5 @@
 {
-  "description": "Wakes this chat when the user comments on the document connected to it in rawgrid.",
+  "description": "Wakes this chat when the user comments on the document connected to it in Rawgrid.",
   "hooks": {
     "SessionStart": [
       {

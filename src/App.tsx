@@ -238,6 +238,7 @@ export function App() {
                 id={childId}
                 defaultSize={`${(child.size / totalSize) * 100}%`}
                 minSize={`${child.minSize}%`}
+                className="min-w-0"
               >
                 {child.kind === "slot"
                   ? renderSlot(child.slot)
