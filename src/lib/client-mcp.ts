@@ -30,7 +30,15 @@ export interface ClientMcpSession {
   hostApp: string | null;
   isOutdated: boolean;
   canReadFiles: boolean;
+  supportsWaking: boolean;
+  canWake: boolean;
+  waitingSince: string | null;
   isTaken: boolean;
+}
+
+export interface ClientMcpAttention {
+  seq: number;
+  sinceSeq: number | null;
 }
 
 export type ClientMcpCallResult =
@@ -72,6 +80,7 @@ export interface ClientMcpConnection {
   session: ClientMcpSession;
   locateDocument: (request: ClientMcpLocateRequest) => Promise<ClientMcpLocated>;
   readImage: (path: string, includeData: boolean) => Promise<ClientMcpImage>;
+  setAttention: (attention: ClientMcpAttention | null) => void;
   close: () => void;
 }
 
@@ -83,6 +92,8 @@ interface SessionPayload {
   agent: { name: string } | null;
   lastAgentCallAt?: string | null;
   host?: { kind: ClientMcpHostKind; app: string | null };
+  canWake?: boolean;
+  waitingSince?: string | null;
 }
 
 type ServerMessage =
@@ -114,6 +125,9 @@ function sessionFrom(
     hostApp: session.host?.app ?? null,
     isOutdated: session.host === undefined,
     canReadFiles: protocolVersion >= CLIENT_MCP.filesVersion,
+    supportsWaking: session.canWake !== undefined,
+    canWake: session.canWake ?? false,
+    waitingSince: session.waitingSince ?? null,
     isTaken,
   };
 }
@@ -217,7 +231,7 @@ export async function connectClientMcp(
   const greeted = await openAndGreet(port);
   if (!greeted) return null;
   const { socket } = greeted;
-  const { canReadFiles } = greeted.session;
+  const { canReadFiles, supportsWaking } = greeted.session;
   const protocolVersion = canReadFiles ? CLIENT_MCP.filesVersion : 1;
   const answers = new Map<string, (message: ServerMessage | null) => void>();
   let closeReason: "closed" | "replaced" = "closed";
@@ -262,6 +276,15 @@ export async function connectClientMcp(
       : { ok: false, reason: answer.reason };
   }
 
+  function setAttention(attention: ClientMcpAttention | null) {
+    if (!supportsWaking) return;
+    send({
+      type: "attention",
+      seq: attention?.seq ?? null,
+      sinceSeq: attention?.sinceSeq ?? null,
+    });
+  }
+
   socket.addEventListener("message", (event) => {
     const message = parseMessage(event.data);
     if (!message) return;
@@ -297,6 +320,7 @@ export async function connectClientMcp(
     session: { ...greeted.session, isTaken: true },
     locateDocument,
     readImage,
+    setAttention,
     close: () => socket.close(),
   };
 }

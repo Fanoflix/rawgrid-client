@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "rawgrid": { "command": "npx", "args": ["-y", "@rawgrid/client-mcp@latest"] }
+  }
+}

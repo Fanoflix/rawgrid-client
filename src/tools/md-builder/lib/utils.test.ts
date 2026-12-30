@@ -4,6 +4,7 @@ import {
   agentBriefFor,
   firstLineOf,
   imageMarkdown,
+  agentGuide,
   orderSessions,
   relativeImagePath,
   resolveImageSource,
@@ -44,6 +45,8 @@ describe("agent sessions in the live panel", () => {
     isAgentActive,
     hostKind,
     startedAt,
+    isTaken: false,
+    canWake: false,
   });
 
   it("lists active sessions first, then terminals, then background ones, newest first", () => {
@@ -63,6 +66,21 @@ describe("agent sessions in the live panel", () => {
       session("terminal", false, "terminal", "2026-10-22T07:00:00Z"),
     ]);
     expect(ordered.map((entry) => entry.id)).toEqual(["named", "terminal", "spare"]);
+  });
+
+  it("puts chats that answer on their own first and chats in use last", () => {
+    const ordered = orderSessions([
+      { ...session("taken", true, "terminal", "2026-10-22T11:00:00Z", "in use"), isTaken: true, canWake: true },
+      session("named", false, "terminal", "2026-10-22T10:00:00Z", "review plan"),
+      { ...session("wakes", false, "background", "2026-10-22T08:00:00Z"), canWake: true },
+    ]);
+    expect(ordered.map((entry) => entry.id)).toEqual(["wakes", "named", "taken"]);
+  });
+
+  it("tells a chat that can be woken to end its turn, and any other to keep listening", () => {
+    expect(agentGuide(true)).toContain("end your turn");
+    expect(agentGuide(true)).not.toContain("wait_for_activity");
+    expect(agentGuide(false)).toContain("wait_for_activity");
   });
 
   it("shows the chat's own name when it has one", () => {

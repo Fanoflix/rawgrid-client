@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type {
+  ClientMcpAttention,
   ClientMcpCallResult,
   ClientMcpConnection,
   ClientMcpImage,
@@ -38,7 +39,8 @@ interface UseLiveModeOptions {
   fileTabId: string | null;
   canReconnect: boolean;
   onCall: LiveCallHandler;
-  onConnected: () => void;
+  onConnected: (session: ClientMcpSession) => void;
+  onSessionChange: (session: ClientMcpSession) => void;
 }
 
 function serializeFlag(value: boolean) {
@@ -59,6 +61,7 @@ export function useLiveMode({
   canReconnect,
   onCall,
   onConnected,
+  onSessionChange,
 }: UseLiveModeOptions) {
   const { value: isEnabled, setValue: setIsEnabled } = useToolState<boolean>({
     tool: scopedToolKey("md-builder:live", fileTabId),
@@ -82,10 +85,12 @@ export function useLiveMode({
   const connectionRef = useRef<ClientMcpConnection | null>(null);
   const onCallRef = useRef(onCall);
   const onConnectedRef = useRef(onConnected);
+  const onSessionChangeRef = useRef(onSessionChange);
 
   useEffect(() => {
     onCallRef.current = onCall;
     onConnectedRef.current = onConnected;
+    onSessionChangeRef.current = onSessionChange;
   });
 
   const connect = useCallback(
@@ -97,7 +102,10 @@ export function useLiveMode({
         clientName: MD_BUILDER_TEXT.liveClientName,
         tools: LIVE_TOOLS,
         onCall: (tool, args) => onCallRef.current(tool, args),
-        onSession: (updated) => setConnected({ ...updated, isTaken: true }),
+        onSession: (updated) => {
+          setConnected({ ...updated, isTaken: true });
+          if (connectionRef.current) onSessionChangeRef.current(updated);
+        },
         onClose: (reason) => {
           connectionRef.current = null;
           setConnected(null);
@@ -116,7 +124,8 @@ export function useLiveMode({
       setConnected(connection.session);
       setIsEnabled(true);
       setRememberedSessionId(connection.session.id);
-      onConnectedRef.current();
+      if (connection.session.canWake) setIsPanelOpen(false);
+      onConnectedRef.current(connection.session);
     },
     [setIsEnabled, setRememberedSessionId]
   );
@@ -173,6 +182,10 @@ export function useLiveMode({
     []
   );
 
+  const setAttention = useCallback((attention: ClientMcpAttention | null) => {
+    connectionRef.current?.setAttention(attention);
+  }, []);
+
   function disconnect() {
     setIsEnabled(false);
     setRememberedSessionId("");
@@ -199,5 +212,6 @@ export function useLiveMode({
     disconnect,
     locateDocument,
     readImage,
+    setAttention,
   };
 }

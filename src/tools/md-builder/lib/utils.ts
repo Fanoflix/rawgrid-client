@@ -69,6 +69,13 @@ export function agentBriefFor(fileName: string, source: string) {
     .replace(` ${MD_BUILDER_TEXT.agentBriefLocatePlaceholder}`, locate ? ` ${locate}` : "");
 }
 
+export function agentGuide(canWake: boolean) {
+  return [
+    ...MD_BUILDER_TEXT.liveGuide,
+    canWake ? MD_BUILDER_TEXT.liveGuideEndTurn : MD_BUILDER_TEXT.liveGuideLoop,
+  ].join("\n");
+}
+
 const HOST_ORDER = { terminal: 0, unknown: 1, background: 2 } as const;
 const NAMED_ORDER = 0;
 const MINUTE_MS = 60_000;
@@ -82,6 +89,8 @@ export function orderSessions<
   T extends {
     name: string | null;
     isAgentActive: boolean;
+    isTaken: boolean;
+    canWake: boolean;
     hostKind: keyof typeof HOST_ORDER;
     startedAt: string;
   },
@@ -89,6 +98,8 @@ export function orderSessions<
   const orderOf = (session: T) => (session.name ? NAMED_ORDER : HOST_ORDER[session.hostKind]);
   return [...sessions].sort(
     (first, second) =>
+      Number(first.isTaken) - Number(second.isTaken) ||
+      Number(second.canWake) - Number(first.canWake) ||
       Number(second.isAgentActive) - Number(first.isAgentActive) ||
       orderOf(first) - orderOf(second) ||
       second.startedAt.localeCompare(first.startedAt)

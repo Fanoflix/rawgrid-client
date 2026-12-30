@@ -92,7 +92,7 @@ export const LIVE_TOOLS = [
   {
     name: LIVE_TOOL_NAMES.getDocument,
     description:
-      "Returns the document open in md builder: its markdown without comment markup, every comment thread with its id (t1, t2, ...), the line it starts on, the quoted text, and each note with its author (user or agent). Also returns path, the file's path when md builder found it in your project, and seq, the number of the latest change. Pass seq to wait_for_activity as sinceSeq and to apply_change as baseSeq.",
+      "Returns the document open in md builder: a guide with the user's rules for answering comments, its markdown without comment markup, every comment thread with its id (t1, t2, ...), the line it starts on, the quoted text, and each note with its author (user or agent). Also returns path, the file's path when md builder found it in your project, and seq, the number of the latest change. Pass seq to wait_for_activity as sinceSeq and to apply_change as baseSeq.",
     inputSchema: {
       type: "object",
       properties: {
@@ -108,7 +108,7 @@ export const LIVE_TOOLS = [
   {
     name: LIVE_TOOL_NAMES.waitForActivity,
     description:
-      "Waits until the user adds, replies to, edits or deletes a comment after sinceSeq, then returns them with the new seq. A quote longer than 600 characters arrives as its first and last 300 joined by …, with quoteLength giving its full length; get_document has the full text. Returns an empty list with timedOut true after timeoutSeconds (at most 50), so call it again. Call it in a loop to keep reviewing.",
+      "Waits until the user adds, replies to, edits or deletes a comment after sinceSeq, then returns them with the new seq. A quote longer than 600 characters arrives as its first and last 300 joined by …, with quoteLength giving its full length; get_document has the full text. Returns an empty list with timedOut true after timeoutSeconds (at most 50), so call it again. Call it in a loop to keep reviewing, unless get_document's guide tells you to end your turn.",
     inputSchema: {
       type: "object",
       properties: {
@@ -191,7 +191,11 @@ export const LIVE_TOOLS = [
 ];
 
 export const LIVE_SETUP_COMMANDS = [
-  { id: "claude", label: "claude code", command: "claude mcp add --scope user rawgrid -- npx -y @rawgrid/client-mcp@latest" },
+  {
+    id: "claude",
+    label: "claude code",
+    command: "claude plugin marketplace add Fanoflix/rawgrid-client && claude plugin install rawgrid@rawgrid",
+  },
   { id: "codex", label: "codex", command: "codex mcp add rawgrid -- npx -y @rawgrid/client-mcp@latest" },
   {
     id: "cursor",
@@ -253,31 +257,38 @@ export const MD_BUILDER_TEXT = {
   live: "live",
   liveTitle: "live mode",
   liveIntro:
-    "let an agent read this document and answer each comment as soon as you post it. the agent starts a small local server that md builder connects to. nothing leaves your machine.",
-  liveStepSetup: "1. add rawgrid to your agent (once)",
-  liveStepCursorHint: "add this to ~/.cursor/mcp.json",
-  liveStepConnect: "2. connect to the agent's session",
-  liveStepPrompt: "3. tell your agent",
-  liveStepAllow: "4. let it keep listening (optional)",
-  liveAllowWhy:
-    "keeps long sessions going: your agent never stops for a permission prompt or an auto-mode block on rawgrid's tools.",
-  liveAllowHow: "in claude code, run /permissions and add this allow rule:",
-  liveAllowRule: "mcp__rawgrid",
-  livePrompt: [
-    "Use the rawgrid tools to review the document open in md builder.",
-    "",
-    "1. Call get_document. Notes from you have author agent; all others are mine.",
-    "2. Answer every thread whose last note is mine. Skip threads whose last note is yours. Before you start on a thread, call set_status with its threadId and a few words about what you're doing.",
-    "   - If I asked for a change or agreed to your suggestion, apply it with apply_change (or edit_text for text outside the quote), then reply saying what you changed.",
-    "   - Otherwise answer with reply.",
-    "   - You can't resolve threads. I resolve them myself.",
-    "   - Write each note exactly as you would write your reply to me in this chat, in markdown with real line breaks: paragraphs, lists, bold and code blocks all show the same way in md builder. Don't sign notes.",
-    "3. Call wait_for_activity with the latest seq you read, and repeat step 2 for each new event. Keep going until I tell you to stop.",
-    "",
-    "Always pass the latest seq you read as baseSeq. If a call is rejected, follow the reason it gives, usually by calling get_document again. If md builder disconnects, keep calling wait_for_activity: it reconnects on its own after a page reload. If wait_for_activity says md builder reloaded, call get_document before anything else.",
-  ].join("\n"),
+    "a chat answers your comments in this document as you write them. everything stays on your machine.",
+  liveSetupTitle: "add rawgrid to your agent (once)",
+  liveSetupMore: "set up another agent",
+  liveSetupHints: {
+    claude:
+      "run this in a terminal, then restart your chats. after that a chat wakes up by itself when you comment, with nothing to paste. if you added rawgrid with claude mcp add before, you can leave it.",
+    codex: "run this in a terminal, then start your agent.",
+    cursor: "add this to ~/.cursor/mcp.json, then start your agent.",
+  },
+  liveConnectTitle: "pick a chat",
+  livePromptTitle: "tell your agent",
+  liveAllowTitle: "skip permission prompts (optional)",
+  liveAllowHow:
+    "a chat that asks before each tool waits for your yes in the terminal. to skip that for rawgrid, run /permissions in claude code and add these allow rules:",
+  liveAllowRule: "mcp__plugin_rawgrid_rawgrid\nmcp__rawgrid",
+  livePrompt:
+    "Review the document open in rawgrid's md builder. Call the rawgrid tool get_document and follow the guide in its answer.",
+  liveGuide: [
+    "These are the user's rules for answering comments in md builder. In them, I and me mean the user.",
+    "1. Notes from you have author agent; all others are mine. Answer every thread whose last note is mine. Skip threads whose last note is yours.",
+    "2. Before you start on a thread, call set_status with its threadId and a few words about what you're doing.",
+    "3. If I asked for a change or agreed to your suggestion, apply it with apply_change (or edit_text for text outside the quote), then reply saying what you changed. Otherwise answer with reply.",
+    "4. You can't resolve threads. I resolve them myself.",
+    "5. Write each note exactly as you would write your reply to me in this chat, in markdown with real line breaks. Don't sign notes.",
+    "6. Always pass the latest seq you read as baseSeq. If a call is rejected, follow the reason it gives, usually by calling get_document again.",
+  ],
+  liveGuideEndTurn:
+    "7. When every thread is answered, end your turn. Don't wait for more comments: this chat is woken when I add one.",
+  liveGuideLoop:
+    "7. Then call wait_for_activity with the latest seq you read, and answer each new event the same way. Keep going until I tell you to stop. If md builder disconnects, keep calling it: md builder reconnects on its own after a page reload. If it says md builder reloaded, call get_document before anything else.",
   liveSearching: "looking for agents…",
-  liveNoSessions: "no agent found yet. finish step 1, start your agent, then keep this open.",
+  liveNoSessions: "no chat found yet. set up your agent below, start it, then keep this open.",
   liveLocalNetworkHint:
     "the first time, your browser may ask to let this site connect to devices on your local network. that's how it reaches the agent's local server.",
   liveConnect: "connect",
@@ -286,11 +297,11 @@ export const MD_BUILDER_TEXT = {
   liveIdle: "idle",
   liveWaitingFor: "waiting for",
   liveHandshakeHint:
-    "connected, but your agent hasn't used rawgrid yet. paste the prompt from step 3 into it.",
-  liveHeaderWaiting: "connected · paste the live prompt into your agent",
+    "connected, but your agent hasn't started. send it the message below.",
+  liveHeaderWaiting: "connected · tell your agent to start",
   liveHeaderAway: "isn't listening · ask it to carry on",
   liveAwayHint:
-    "your agent hasn't called md builder for 2 minutes, so it may have stopped. ask it to carry on, or paste the prompt from step 3 again.",
+    "your agent hasn't called md builder for 2 minutes, so it may have stopped. send it the message below to carry on.",
   liveHostBackground: "background, no terminal",
   liveOutdated: "older version",
   liveOutdatedHint: "this session runs an older rawgrid server that can't say where it runs. start a new agent session to update it.",
@@ -299,8 +310,8 @@ export const MD_BUILDER_TEXT = {
   liveJustNow: "just now",
   liveAgo: "ago",
   liveIdleHint: "this session hasn't used rawgrid yet. it may be a background session with no terminal.",
-  liveAutoConnectHint:
-    "md builder connects on its own as soon as your agent starts using rawgrid, so you can also just paste the prompt from step 3.",
+  liveReady: "answers on its own",
+  liveReadyHint: "this chat wakes up when you comment. nothing to paste.",
   liveConnectedTo: "connected to",
   liveDisconnect: "disconnect",
   liveUnknownAgent: "agent",
@@ -317,6 +328,7 @@ export const MD_BUILDER_TEXT = {
   composerMoved: "the agent changed the text you selected. select it again.",
   agentWaiting: "waiting for your next comment",
   agentThinking: "thinking…",
+  agentReading: "reading your comment…",
   agentReloaded:
     "md builder reloaded, so thread ids and seq changed. call get_document before anything else.",
   resolve: "resolve",

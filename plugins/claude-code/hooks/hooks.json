@@ -1,0 +1,29 @@
+{
+  "description": "Wakes this chat when the user comments on the document connected to it in rawgrid.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/wait.sh\" 30",
+            "asyncRewake": true,
+            "timeout": 2000000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/wait.sh\" 3",
+            "asyncRewake": true,
+            "timeout": 2000000
+          }
+        ]
+      }
+    ]
+  }
+}
