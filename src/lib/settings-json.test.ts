@@ -22,7 +22,7 @@ describe("settingsToJson", () => {
       fontSize: 120,
       fonts: { ui: "nunito-sans", mono: "fira-code" },
       light: { background: "#ffffff", primary: "#e7000b", secondary: "#f4f4f5" },
-      dark: { background: "#09090b", primary: "#123456", secondary: "#27272a" },
+      dark: { background: "#121212", primary: "#123456", secondary: "#27272a" },
     });
   });
 
@@ -98,7 +98,7 @@ describe("findSettingsFields", () => {
       ["light.background", "#ffffff"],
       ["light.primary", "#e7000b"],
       ["light.secondary", "#f4f4f5"],
-      ["dark.background", "#09090b"],
+      ["dark.background", "#121212"],
       ["dark.primary", "#fb2c36"],
       ["dark.secondary", "#27272a"],
     ]);

@@ -5,6 +5,8 @@
  */
 export const HOVER_COMMAND = "tool:hover";
 
+export const RAISE_COMMAND = "tool:raise";
+
 export const FONT_COMMANDS = {
   increase: "font:increase",
   decrease: "font:decrease",

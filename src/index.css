@@ -144,11 +144,11 @@
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
+  --background: #121212;
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
+  --card: oklch(0.23 0 0);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
+  --popover: oklch(0.23 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.637 0.237 25.331);
   --primary-foreground: oklch(0.971 0.013 17.38);
@@ -167,7 +167,7 @@
   --chart-3: oklch(0.577 0.245 27.325);
   --chart-4: oklch(0.505 0.213 27.518);
   --chart-5: oklch(0.444 0.177 26.899);
-  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar: oklch(0.23 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.637 0.237 25.331);
   --sidebar-primary-foreground: oklch(0.971 0.013 17.38);
@@ -726,4 +726,256 @@
 .md-doc.md-note ul,
 .md-doc.md-note ol {
   padding-left: 1.25em;
+}
+
+:root {
+  --focus-list-width: calc(208px * var(--font-scale));
+  --grid-gap: 4px;
+  --junction-size: 24px;
+}
+
+@media (width < 40rem) {
+  :root {
+    --focus-list-width: 40px;
+  }
+}
+
+.app-shell {
+  --surface-desk: oklch(from var(--background) calc(l - 0.09) c h);
+  --surface-frame: oklch(from var(--background) calc(l - 0.02) c h);
+  --surface-resting: oklch(from var(--background) calc(l - 0.025) c h);
+  --surface-raised: var(--background);
+  --raised-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.32);
+  background-color: var(--surface-frame);
+}
+
+.grid-area {
+  background-color: var(--surface-desk);
+}
+
+.dark .app-shell {
+  --surface-frame: var(--surface-desk);
+  --surface-resting: var(--background);
+  --surface-raised: oklch(from var(--background) calc(l + 0.06) c h);
+  --raised-shadow: 0 18px 44px -8px rgb(0 0 0 / 0.55);
+}
+
+.tool-tile {
+  --background: var(--surface-resting);
+  overflow: hidden;
+  background-color: var(--background);
+}
+
+.tool-tile button {
+  transition: none;
+}
+
+.tool-tile[data-depth="raised"] {
+  --background: var(--surface-raised);
+  z-index: 3;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 24%, transparent),
+    var(--raised-shadow);
+}
+
+.tool-tile
+  [data-overflow-tooltip]
+  :is([data-variant="outline"], [data-slot="select-trigger"]) {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.tool-tile[data-depth="raised"]
+  [data-overflow-tooltip]
+  :is([data-variant="outline"], [data-slot="select-trigger"]) {
+  background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+
+.tool-tile
+  [data-overflow-tooltip]
+  :is([data-variant="outline"], [data-slot="select-trigger"]):is(
+    :hover,
+    [aria-expanded="true"]
+  ) {
+  background-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+
+[data-panel]:has(> .grid-panel) {
+  overflow: visible !important;
+}
+
+.grid-divider {
+  --thickness: var(--grid-gap);
+  --reach-start: 0px;
+  --reach-end: 0px;
+  --length: calc(100% + var(--reach-start) + var(--reach-end));
+  --middle: calc(50% + (var(--reach-start) - var(--reach-end)) / 2);
+  --side-margin: calc((var(--grid-gap) - var(--thickness)) / 2);
+}
+
+.grid-divider[data-direction="horizontal"] {
+  width: var(--thickness);
+  height: var(--length);
+  margin: calc(-1 * var(--reach-start)) var(--side-margin) 0;
+}
+
+.grid-divider[data-direction="vertical"] {
+  width: var(--length);
+  height: var(--thickness);
+  margin: var(--side-margin) 0 var(--side-margin) calc(-1 * var(--reach-start));
+}
+
+.grid-divider::before {
+  content: "";
+  position: absolute;
+  translate: -50% -50%;
+  background-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+}
+
+.grid-divider[data-direction="horizontal"]::before {
+  top: var(--middle);
+  left: 50%;
+  width: 2px;
+  height: 24px;
+}
+
+.grid-divider[data-direction="vertical"]::before {
+  top: 50%;
+  left: var(--middle);
+  width: 24px;
+  height: 2px;
+}
+
+.grid-divider:is([data-separator="hover"], [data-separator="active"], :focus-visible)::before {
+  background-color: var(--primary);
+}
+
+[data-group]:has([data-junction]:hover) > .grid-divider {
+  --thickness: var(--junction-size);
+}
+
+.grid-divider:has(> [data-junction="start"]:hover) {
+  --reach-start: calc((var(--grid-gap) + var(--junction-size)) / 2);
+}
+
+.grid-divider:has(> [data-junction="end"]:hover) {
+  --reach-end: calc((var(--grid-gap) + var(--junction-size)) / 2);
+}
+
+[data-junction] {
+  --from-start: calc(var(--reach-start) - var(--grid-gap) / 2);
+  --from-end: calc(100% - var(--reach-end) + var(--grid-gap) / 2);
+  position: absolute;
+  z-index: 10;
+  width: var(--junction-size);
+  height: var(--junction-size);
+  translate: -50% -50%;
+}
+
+[data-direction="horizontal"] > [data-junction] {
+  left: 50%;
+}
+
+[data-direction="horizontal"] > [data-junction="start"] {
+  top: var(--from-start);
+}
+
+[data-direction="horizontal"] > [data-junction="end"] {
+  top: var(--from-end);
+}
+
+[data-direction="vertical"] > [data-junction] {
+  top: 50%;
+}
+
+[data-direction="vertical"] > [data-junction="start"] {
+  left: var(--from-start);
+}
+
+[data-direction="vertical"] > [data-junction="end"] {
+  left: var(--from-end);
+}
+
+[data-junction]::before,
+[data-junction]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  background-color: var(--primary);
+  opacity: 0;
+}
+
+[data-junction]::before {
+  width: 100%;
+  height: 2px;
+}
+
+[data-junction]::after {
+  width: 2px;
+  height: 100%;
+}
+
+[data-junction]:hover::before,
+[data-junction]:hover::after {
+  opacity: 1;
+}
+
+.timer {
+  container: timer / size;
+}
+
+@layer components {
+  .timer-stack {
+    gap: 4px;
+    padding: 6px 8px 3px;
+  }
+
+  .timer-controls {
+    gap: 4px;
+  }
+
+  @container timer (height >= 108px) {
+    .timer-stack,
+    .timer-controls {
+      gap: 6px;
+    }
+  }
+}
+
+.timer-digits {
+  font-size: clamp(1.375rem, min(17cqw, 27cqh), calc(7rem * var(--font-scale)));
+}
+
+.timer-field {
+  width: 2ch;
+}
+
+.timer-field[data-long] {
+  width: 4ch;
+}
+
+.timer-caption {
+  display: none;
+}
+
+@container timer (height >= 160px) {
+  .timer-caption {
+    display: block;
+  }
+}
+
+@container timer (height < 76px) {
+  .timer-quick-times {
+    display: none;
+  }
+}
+
+.md-page {
+  font-size: var(--md-page-font-size);
+}
+
+.focused-tool .md-page {
+  padding-top: 28px;
+  font-size: calc(var(--md-page-font-size) * 1.23);
 }

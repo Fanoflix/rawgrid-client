@@ -57,7 +57,7 @@ export function SettingsPopover() {
         render={
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon-xs"
             aria-label={SETTINGS_COPY.title}
           />

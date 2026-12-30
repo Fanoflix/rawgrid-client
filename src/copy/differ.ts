@@ -1,5 +1,7 @@
 export const DIFFER_COPY = {
-  help: "Type, paste or drop a file on either side. Changed lines and words light up as you go. JSON formats both sides with sorted keys, so key order and spacing stop showing up as changes. Ignore whitespace skips spaces and tabs. Collapse folds the lines that match.",
+  help: [
+    "Type, paste or drop a file on either side. Changed lines and words light up as you go. JSON formats both sides with sorted keys, so key order and spacing stop showing up as changes. Ignore whitespace skips spaces and tabs. Collapse folds the lines that match.",
+  ],
   sideLabels: { original: "Original", changed: "Changed" },
   copySide: { original: "Copy original", changed: "Copy changed" },
   clearSide: { original: "Clear original", changed: "Clear changed" },
@@ -19,6 +21,7 @@ export const DIFFER_COPY = {
   identical: "Identical",
   empty: "Nothing to compare",
   changeCount: (count: number) => `${count} ${count === 1 ? "change" : "changes"}`,
+  lineChanges: (added: number, removed: number) => `+${added} −${removed}`,
   fileTooLarge: "File is over 10 MB",
   fileNotText: "That file isn't text",
   fileUnreadable: "Couldn't read that file",

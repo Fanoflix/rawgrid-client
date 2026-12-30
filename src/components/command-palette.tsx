@@ -10,6 +10,7 @@ import {
   type CommandId,
 } from "@/copy/command-palette";
 import { COMMON_COPY } from "@/copy/common";
+import { MD_BUILDER_COPY } from "@/copy/md-builder";
 import { TOOL_COPY } from "@/copy/tools";
 import { cn } from "@/lib/utils";
 import { dispatch, subscribe } from "@/lib/command-bus";
@@ -18,6 +19,10 @@ import { FONT_SCALE_COMMANDS } from "@/lib/font-scale";
 import { SETTINGS_COMMANDS, SETTINGS_SOURCES } from "@/lib/use-settings-popover";
 import type { ToolId } from "@/lib/tool-registry";
 import { ALL_TOOL_IDS } from "@/lib/tool-registry";
+import {
+  DOCUMENT_THEME_COMMAND,
+  DOCUMENT_THEMES,
+} from "@/tools/md-builder/lib/document-appearance";
 
 export const OPEN_COMMAND_PALETTE = "palette:open";
 
@@ -86,12 +91,23 @@ const FOCUS_COMMANDS = ALL_TOOL_IDS.map(
   })
 );
 
+const DOCUMENT_THEME_COMMANDS = DOCUMENT_THEMES.map(
+  (theme): Command => ({
+    id: `md-builder-theme-${theme}`,
+    label: MD_BUILDER_COPY.appearance.command(MD_BUILDER_COPY.appearance.themes[theme]),
+    group: COMMAND_GROUPS.mdBuilder,
+    command: DOCUMENT_THEME_COMMAND,
+    payload: theme,
+  })
+);
+
 function withCopy(action: CommandAction): Command {
   return { ...action, ...COMMAND_COPY[action.id] };
 }
 
 const COMMANDS: Command[] = [
   ...COMMAND_ACTIONS.map(withCopy),
+  ...DOCUMENT_THEME_COMMANDS,
   ...FOCUS_COMMANDS,
   withCopy(EXIT_FOCUS_ACTION),
 ];

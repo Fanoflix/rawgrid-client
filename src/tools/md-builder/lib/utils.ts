@@ -207,3 +207,9 @@ export function relativeImagePath(documentPath: string, imagePath: string) {
 export function imageMarkdown(alt: string, path: string) {
   return `![${alt}](${path})`;
 }
+
+export function describeThreads(newThreadCount: number, commentCount: number) {
+  if (newThreadCount > 0) return MD_BUILDER_COPY.newThreadCount(newThreadCount);
+  if (commentCount > 0) return MD_BUILDER_COPY.commentCount(commentCount);
+  return null;
+}

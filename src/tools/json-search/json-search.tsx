@@ -1,5 +1,4 @@
 import { FontSizeButtons } from "@/components/font-size-buttons";
-import { ToolInfo } from "@/components/tool-info";
 import { Input } from "@/components/ui/input";
 import {
   ResizableHandle,
@@ -34,26 +33,6 @@ export function JsonSearchTool() {
         data-overflow-tooltip
         className="group items-center px-1 flex w-full gap-1 border-b border-border h-8"
       >
-        <ToolInfo
-          toolId="json-search"
-          detailed={
-            <div className="flex flex-col gap-1">
-              <div
-                className="font-mono text-11 text-foreground"
-                style={{
-                  fontFamily:
-                    "Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace",
-                }}
-              >
-                {JSON_SEARCH_COPY.helpSyntax}
-              </div>
-              <div className="text-muted-foreground flex flex-col gap-0.5">
-                <span>{JSON_SEARCH_COPY.helpLinesBefore}</span>
-                <span>{JSON_SEARCH_COPY.helpLinesAfter}</span>
-              </div>
-            </div>
-          }
-        />
         <Input
           value={state.query}
           onChange={handleQueryChange}

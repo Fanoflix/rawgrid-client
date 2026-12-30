@@ -48,3 +48,24 @@ export function parseLegacyDurationString(value: string) {
 export function playTimerSound(soundId: TimerSoundId) {
   TIMER_SOUNDS.find((sound) => sound.id === soundId)?.play();
 }
+
+export function formatTimeLeft(ms: number) {
+  const { hours, minutes, seconds } = formatDurationParts(ms);
+  const minutesAndSeconds = `${minutes}:${seconds}`;
+  return Number(hours) > 0 ? `${hours}:${minutesAndSeconds}` : minutesAndSeconds;
+}
+
+export function parseClockText(text: string) {
+  const parts = text.trim().split(":");
+  if (parts.length < 2 || parts.length > 3) return null;
+  if (!parts.every((part) => /^\d{1,4}$/.test(part))) return null;
+  const [seconds, minutes, hours = "0"] = parts.reverse();
+  return parseDurationParts({ hours, minutes, seconds });
+}
+
+export function formatEndTime(endTime: number) {
+  return new Date(endTime).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

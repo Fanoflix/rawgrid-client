@@ -29,11 +29,16 @@ export const CUSTOM_THEME_STORAGE = {
   styleElementId: "custom-theme",
 } as const;
 
+export const DARK_BACKGROUND_UPDATE = {
+  storageKey: "custom-theme-dark-background-update",
+  version: "1",
+} as const;
+
 export const EMPTY_CUSTOM_THEME: CustomTheme = { fonts: {}, light: {}, dark: {} };
 
 export const DEFAULT_THEME_COLORS: Record<ThemeMode, Record<ThemeColorKey, string>> = {
   light: { background: "#ffffff", primary: "#e7000b", secondary: "#f4f4f5" },
-  dark: { background: "#09090b", primary: "#fb2c36", secondary: "#27272a" },
+  dark: { background: "#121212", primary: "#fb2c36", secondary: "#27272a" },
 };
 
 export const FONT_OPTIONS: Record<FontSlot, readonly FontOption[]> = {
@@ -163,6 +168,10 @@ export function withoutDefaults(theme: CustomTheme): CustomTheme {
     return colors;
   };
   return { fonts, light: colorsFor("light"), dark: colorsFor("dark") };
+}
+
+export function withDefaultDarkBackground(theme: CustomTheme): CustomTheme {
+  return { ...theme, dark: { ...theme.dark, background: undefined } };
 }
 
 function mixed(color: string, percent: number, base: string) {

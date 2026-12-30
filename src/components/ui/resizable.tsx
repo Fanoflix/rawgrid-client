@@ -41,22 +41,44 @@ function ResizablePanelGroup({
 
 const ResizablePanel = Panel;
 
+const HANDLE_VARIANTS = {
+  line: {
+    base: "focus-visible:ring-1 focus-visible:ring-ring/50 bg-foreground/13 data-[separator=active]:bg-red-400 data-[separator=hover]:bg-red-400 data-[separator=active]:dark:bg-red-800 data-[separator=hover]:dark:bg-red-800",
+    vertical: "h-px w-full",
+    horizontal: "h-full w-px",
+  },
+  gap: {
+    base: "grid-divider",
+    vertical: "",
+    horizontal: "",
+  },
+} as const;
+
+interface ResizableHandleProps extends SeparatorProps {
+  variant?: keyof typeof HANDLE_VARIANTS;
+  withHandle?: boolean;
+  joinsStart?: boolean;
+  joinsEnd?: boolean;
+}
+
 function ResizableHandle({
   className,
+  variant = "line",
   withHandle = false,
+  joinsStart = false,
+  joinsEnd = false,
   ...props
-}: SeparatorProps & { withHandle?: boolean }) {
+}: ResizableHandleProps) {
   const direction = useContext(ResizableDirectionContext);
-  const isVertical = direction === "vertical";
+  const look = HANDLE_VARIANTS[variant];
 
   return (
     <Separator
+      data-direction={direction}
       className={cn(
-        "bg-foreground/30 relative flex items-center justify-center",
-        "focus-visible:ring-ring/50  focus-visible:ring-1",
-        "data-[separator=active]:dark:bg-red-800 data-[separator=active]:bg-red-400",
-        "data-[separator=hover]:dark:bg-red-800  data-[separator=hover]:bg-red-400",
-        isVertical ? "h-px w-full" : "h-full w-px",
+        "relative flex items-center justify-center outline-none",
+        look.base,
+        look[direction],
         className
       )}
       {...props}
@@ -64,6 +86,8 @@ function ResizableHandle({
       {withHandle ? (
         <div className="bg-border pointer-events-none size-3" />
       ) : null}
+      {joinsStart && <span data-junction="start" />}
+      {joinsEnd && <span data-junction="end" />}
     </Separator>
   );
 }

@@ -3,7 +3,6 @@ import { ArrowLeftRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
 import { Hint } from "@/components/hint";
-import { ToolInfo } from "@/components/tool-info";
 import { Button } from "@/components/ui/button";
 import { DIFFER_COPY } from "@/copy/differ";
 import { cn } from "@/lib/utils";
@@ -42,8 +41,6 @@ export function DifferTool() {
         data-overflow-tooltip
         className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo toolId="differ" detailed={DIFFER_COPY.help} />
-
         <ToggleButton
           label={DIFFER_COPY.json}
           hint={DIFFER_COPY.jsonHint}
@@ -192,7 +189,7 @@ function DiffStats({ summary, isEmpty }: DiffStatsProps) {
     );
   }
   return (
-    <span className="flex min-w-0 shrink gap-1.5 px-1 font-mono text-10 tabular-nums">
+    <span className="flex min-w-0 shrink gap-1.5 overflow-hidden px-1 font-mono text-10 tabular-nums">
       <span className="text-(--diff-added)">+{summary.addedLines}</span>
       <span className="text-(--diff-removed)">−{summary.removedLines}</span>
     </span>

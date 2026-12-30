@@ -25,6 +25,7 @@ import {
   takeFileLaunch,
   updateFileTab,
 } from "@/lib/file-tab";
+import { useReportToolStatus } from "@/lib/tool-status";
 import { useFont } from "@/lib/use-font";
 import { useToolState } from "@/lib/use-tool-state";
 import {
@@ -103,12 +104,13 @@ import {
 import { useLiveMode } from "@/tools/md-builder/lib/use-live-mode";
 import {
   agentBriefFor,
+  agentGuide,
+  describeThreads,
   firstLineOf,
   imageMarkdown,
   isCommentShortcut,
   relativeImagePath,
   resolveImageSource,
-  agentGuide,
 } from "@/tools/md-builder/lib/utils";
 
 export interface SelectionAnchor {
@@ -1645,6 +1647,11 @@ export function useMdBuilder() {
     pendingAgentReplies,
     documentPath,
   };
+
+  useReportToolStatus(
+    "md-builder",
+    describeThreads(newThreadIds.length, sortedComments.length)
+  );
 
   return {
     state,

@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from "react";
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -24,7 +24,6 @@ import { CopyButton } from "@/components/copy-button";
 import { FontSizeButtons } from "@/components/font-size-buttons";
 import { Hint } from "@/components/hint";
 import { Kbd } from "@/components/kbd";
-import { ToolInfo } from "@/components/tool-info";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,6 +62,8 @@ import { MD_BUILDER_COPY } from "@/copy/md-builder";
 import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import type { ClientMcpSession } from "@/lib/client-mcp";
 import { cn, MOD_KEY_LABEL } from "@/lib/utils";
+import { DocumentThemeMenu } from "@/tools/md-builder/document-theme-menu";
+import "@/tools/md-builder/document-themes.css";
 import {
   ACCEPTED_MARKDOWN_EXTENSIONS,
   COMMENT_MOTION,
@@ -76,6 +77,7 @@ import {
 } from "@/tools/md-builder/lib/constants";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
 import { excerptOf } from "@/tools/md-builder/lib/critic-markup";
+import type { DocumentAppearance } from "@/tools/md-builder/lib/document-appearance";
 import type { DroppedOp } from "@/tools/md-builder/lib/live-sync";
 import {
   noteForDisplay,
@@ -95,6 +97,7 @@ import type {
   SelectionAnchor,
   SidebarTab,
 } from "@/tools/md-builder/lib/use-md-builder";
+import { useDocumentAppearance } from "@/tools/md-builder/lib/use-document-appearance";
 import { useMdBuilderWithCommands as useMdBuilder } from "@/tools/md-builder/lib/use-md-builder-commands";
 import {
   formatNoteTime,
@@ -112,6 +115,7 @@ const HOVERED_CLASS = "md-hovered";
 const BLINK_CLASS = "md-blink";
 
 export function MdBuilderTool() {
+  const { appearance, changeAppearance } = useDocumentAppearance();
   const {
     state,
     live,
@@ -174,10 +178,8 @@ export function MdBuilderTool() {
     >
       <div
         data-overflow-tooltip
-        className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
+        className="@container flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
-        <ToolInfo toolId="md-builder" detailed={MD_BUILDER_COPY.help} />
-
         {state.hasDocument && (
           <span className="flex min-w-0 items-center gap-1 font-mono text-10 text-muted-foreground">
             <Hint
@@ -298,31 +300,39 @@ export function MdBuilderTool() {
               {MD_BUILDER_COPY.saveHint(`${MOD_KEY_LABEL}S`)}
             </TooltipContent>
           </Tooltip>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={!state.hasDocument}
-            onClick={() => void copyMarkdown()}
-            className={cn(
-              "min-w-0 shrink",
-              state.isCopied && "text-green-500 hover:text-green-500",
-            )}
-          >
-            <Copy />
-            <span className="truncate">{MD_BUILDER_COPY.copyAsMarkdown}</span>
-            {state.isCopied && <Check />}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={uploadFile}
-            className="min-w-0 shrink"
-          >
-            <Upload />
-            <span className="truncate">{MD_BUILDER_COPY.upload}</span>
-          </Button>
+          <Hint label={MD_BUILDER_COPY.copyAsMarkdownHint} side="bottom">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={!state.hasDocument}
+              onClick={() => void copyMarkdown()}
+              className={cn(
+                state.isCopied && "text-green-500 hover:text-green-500",
+              )}
+            >
+              <Copy />
+              <span className="@max-lg:sr-only">
+                {MD_BUILDER_COPY.copyAsMarkdown}
+              </span>
+              {state.isCopied && <Check />}
+            </Button>
+          </Hint>
+          <Hint label={MD_BUILDER_COPY.uploadHint} side="bottom">
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={uploadFile}
+            >
+              <Upload />
+              <span className="@max-lg:sr-only">{MD_BUILDER_COPY.upload}</span>
+            </Button>
+          </Hint>
+          <DocumentThemeMenu
+            appearance={appearance}
+            onChange={changeAppearance}
+          />
 
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -421,6 +431,7 @@ export function MdBuilderTool() {
                 <DocumentPane
                   documentRef={documentRef}
                   html={state.html}
+                  appearance={appearance}
                   fontSize={state.fontSize}
                   activeCommentId={state.activeCommentId}
                   selectionAnchor={state.pendingSelection?.anchor ?? null}
@@ -456,6 +467,7 @@ export function MdBuilderTool() {
                 <DocumentPane
                   documentRef={documentRef}
                   html={state.html}
+                  appearance={appearance}
                   fontSize={state.fontSize}
                   activeCommentId={state.activeCommentId}
                   selectionAnchor={state.pendingSelection?.anchor ?? null}
@@ -543,6 +555,7 @@ export function MdBuilderTool() {
 interface DocumentPaneProps {
   documentRef: React.RefObject<HTMLDivElement | null>;
   html: string;
+  appearance: DocumentAppearance;
   fontSize: number;
   activeCommentId: number | null;
   selectionAnchor: SelectionAnchor | null;
@@ -570,6 +583,7 @@ function marksFor(container: HTMLElement, commentId: number | null) {
 function DocumentPane({
   documentRef,
   html,
+  appearance,
   fontSize,
   activeCommentId,
   selectionAnchor,
@@ -658,16 +672,19 @@ function DocumentPane({
     <div
       ref={documentRef}
       className={cn(
-        "relative h-full w-full overflow-y-auto [contain:inline-size]",
+        "md-canvas relative h-full w-full overflow-y-auto [contain:inline-size]",
         hideScrollbar && "[scrollbar-width:none]",
       )}
+      data-md-theme={appearance.theme}
+      data-md-scheme={appearance.scheme}
+      data-md-width={appearance.width}
       onClick={handleClick}
       onMouseOver={handleMouseOver}
       onMouseLeave={() => onHoverComment(null)}
     >
       <article
-        className="md-doc px-4 py-3"
-        style={{ fontSize }}
+        className="md-doc md-page px-4 py-3"
+        style={{ "--md-page-font-size": `${fontSize}px` } as CSSProperties}
         dangerouslySetInnerHTML={markup}
       />
 
@@ -833,7 +850,7 @@ function CommentsPane({
   return (
     <div className="flex h-full w-full flex-col border-l border-border [contain:inline-size]">
       <div className="flex h-7 shrink-0 items-center gap-1 border-b border-border px-1">
-        <div role="tablist" className="flex">
+        <div role="tablist" className="flex min-w-0 *:first:shrink-0">
           <SidebarTabButton
             isActive={tab === "comments"}
             onSelect={() => onTabChange("comments")}
@@ -950,7 +967,7 @@ function SidebarTabButton({
       aria-selected={isActive}
       onClick={onSelect}
       className={cn(
-        "cursor-pointer p-1 font-mono text-10 transition-colors",
+        "min-w-0 cursor-pointer truncate p-1 font-mono text-10 transition-colors",
         isActive
           ? "bg-accent/50 text-foreground"
           : "text-muted-foreground hover:text-foreground",
@@ -1143,6 +1160,7 @@ function CommentMinimap({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(container);
+    if (container.firstElementChild) observer.observe(container.firstElementChild);
     container.addEventListener("scroll", measure, { passive: true });
     return () => {
       observer.disconnect();

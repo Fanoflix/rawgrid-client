@@ -12,11 +12,11 @@ export function CommandPaletteTrigger() {
     <Button
       type="button"
       size="xs"
-      variant="outline"
+      variant="ghost"
       onClick={() => dispatch(OPEN_COMMAND_PALETTE)}
       aria-label={COMMAND_PALETTE_COPY.open}
       aria-keyshortcuts={IS_MAC ? "Meta+K" : "Control+K"}
-      className="w-72 shrink-0 justify-start gap-2.5 font-normal text-muted-foreground"
+      className="w-72 shrink-0 justify-start bg-foreground/6 gap-2.5 font-normal text-muted-foreground"
     >
       <Search />
       <span className="flex-1 truncate text-left">{COMMAND_PALETTE_COPY.trigger}</span>

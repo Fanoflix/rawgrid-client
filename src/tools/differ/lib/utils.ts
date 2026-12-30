@@ -190,3 +190,9 @@ export function describeChangePosition(summary: DiffSummary) {
   }
   return `${summary.activeChange + 1}/${total}`;
 }
+
+export function describeDifference(summary: DiffSummary, isEmpty: boolean) {
+  if (isEmpty) return null;
+  if (summary.changeCount === 0) return DIFFER_COPY.identical;
+  return DIFFER_COPY.lineChanges(summary.addedLines, summary.removedLines);
+}
