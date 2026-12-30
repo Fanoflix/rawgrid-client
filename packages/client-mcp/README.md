@@ -7,11 +7,11 @@ There is no hosted server and nothing is written to your project folders. Your a
 ## How it works
 
 ```
-agent ──stdio──► @rawgrid/client-mcp ──ws://127.0.0.1:47821–47830──► browser tab
+agent ──stdio──► @rawgrid/client-mcp ──ws://127.0.0.1:47821–47850──► browser tab
 ```
 
 1. Your agent starts the server over stdio when its session starts.
-2. The server listens for the tab on `127.0.0.1`, on the first free port from 47821 to 47830, so several agent sessions can run at once.
+2. The server listens for the tab on `127.0.0.1`, on the first free port from 47821 to 47850, so several agent sessions can run at once.
 3. The tab finds the server, the user clicks connect, and the tab sends the list of tools it offers.
 4. The server tells the agent its tool list changed. Each tool call goes to the tab, and the tab's answer comes back as the tool result.
 
@@ -59,6 +59,7 @@ Then open md builder in rawgrid at [fanoflix.github.io/rawgrid-client/tools](htt
 
 - The server listens on `127.0.0.1` only, never on your network.
 - It accepts a WebSocket only when the `Origin` header is `https://fanoflix.github.io` or the local dev server (`http://localhost:5173`, `http://127.0.0.1:5173`). Browsers set `Origin` themselves, so other websites cannot connect. Add more with `--allow-origin <origin>`.
+- In Claude Code, it reads the chat's name from `~/.claude/sessions` and sends it to the tab, so you can tell chats apart. It sends nothing else from that folder.
 - It also checks the `Host` header, which blocks DNS rebinding.
 - One tab at a time. A second tab that connects takes over and the first one is told.
 - The server reads files only for the tab that holds the session, and only inside the folder the agent started in. It reads image files (png, jpg, gif, webp, avif and svg, up to 10 MB each), and it reads the first line of files named like the open document to find it. It follows symlinks only when they stay inside that folder, and it never writes files.

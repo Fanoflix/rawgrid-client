@@ -9,6 +9,7 @@ import type {
   ClientMcpSession,
 } from "@/lib/client-mcp";
 import { connectClientMcp, scanClientMcpSessions } from "@/lib/client-mcp";
+import { scopedToolKey } from "@/lib/file-tab";
 import { useToolState } from "@/lib/use-tool-state";
 import {
   LIVE_TOOLS,
@@ -34,6 +35,8 @@ export interface LiveModeState {
 
 interface UseLiveModeOptions {
   hasDocument: boolean;
+  fileTabId: string | null;
+  canReconnect: boolean;
   onCall: LiveCallHandler;
   onConnected: () => void;
 }
@@ -50,15 +53,21 @@ function keepText(value: string) {
   return value;
 }
 
-export function useLiveMode({ hasDocument, onCall, onConnected }: UseLiveModeOptions) {
+export function useLiveMode({
+  hasDocument,
+  fileTabId,
+  canReconnect,
+  onCall,
+  onConnected,
+}: UseLiveModeOptions) {
   const { value: isEnabled, setValue: setIsEnabled } = useToolState<boolean>({
-    tool: "md-builder:live",
+    tool: scopedToolKey("md-builder:live", fileTabId),
     initialValue: false,
     serialize: serializeFlag,
     deserialize: deserializeFlag,
   });
   const { value: rememberedSessionId, setValue: setRememberedSessionId } = useToolState<string>({
-    tool: "md-builder:live-session",
+    tool: scopedToolKey("md-builder:live-session", fileTabId),
     initialValue: "",
     serialize: keepText,
     deserialize: keepText,
@@ -128,8 +137,9 @@ export function useLiveMode({ hasDocument, onCall, onConnected }: UseLiveModeOpt
       const free = found.filter((session) => !session.isTaken);
       const remembered = free.find((session) => session.id === rememberedSessionId);
       const ready = free.filter((session) => session.isAgentActive);
-      const target = remembered ?? (ready.length === 1 ? ready[0] : undefined);
-      if (isEnabled && !connectionRef.current && target) void connect(target);
+      const onlyReady = fileTabId === null && ready.length === 1 ? ready[0] : undefined;
+      const target = remembered ?? onlyReady;
+      if (isEnabled && canReconnect && !connectionRef.current && target) void connect(target);
     }
 
     void scan();
@@ -139,7 +149,7 @@ export function useLiveMode({ hasDocument, onCall, onConnected }: UseLiveModeOpt
       window.clearInterval(interval);
       setIsScanning(false);
     };
-  }, [shouldScan, isEnabled, rememberedSessionId, connect]);
+  }, [shouldScan, isEnabled, canReconnect, fileTabId, rememberedSessionId, connect]);
 
   useEffect(
     () => () => {

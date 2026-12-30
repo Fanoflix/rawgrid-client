@@ -1,0 +1,23 @@
+{
+  "id": "/rawgrid-client/",
+  "name": "rawgrid",
+  "short_name": "rawgrid",
+  "description": "developer tools that never leave your browser",
+  "start_url": "./?/tools",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1917",
+  "theme_color": "#1c1917",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./?/tools&file=new",
+      "accept": { "text/markdown": [".md", ".markdown"] },
+      "launch_type": "multiple-clients"
+    }
+  ],
+  "launch_handler": { "client_mode": "navigate-new" }
+}

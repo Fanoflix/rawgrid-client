@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeHost, hostFromAncestry } from "./host.js";
+import { ancestorsOf, hostFromAncestry } from "./host.js";
 
 describe("hostFromAncestry", () => {
   it("spots Claude Code's background spares by their daemon ancestors", () => {
@@ -34,6 +34,10 @@ describe("hostFromAncestry", () => {
   });
 
   it("describes the real process tree without throwing", () => {
-    expect(["background", "terminal", "unknown"]).toContain(describeHost(process.pid).kind);
+    const ancestors = ancestorsOf(process.pid);
+    expect(ancestors[0]?.pid ?? process.pid).toBe(process.pid);
+    expect(["background", "terminal", "unknown"]).toContain(
+      hostFromAncestry(ancestors.map(({ command }) => command)).kind
+    );
   });
 });

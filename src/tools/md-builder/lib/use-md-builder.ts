@@ -13,7 +13,15 @@ import type {
   ClientMcpImage,
   ClientMcpLocated,
   ClientMcpLocateRequest,
+  ClientMcpSession,
 } from "@/lib/client-mcp";
+import {
+  getFileTabId,
+  readFileTab,
+  scopedToolKey,
+  takeFileLaunch,
+  updateFileTab,
+} from "@/lib/file-tab";
 import { useFont } from "@/lib/use-font";
 import { useToolState } from "@/lib/use-tool-state";
 import {
@@ -38,6 +46,7 @@ import {
   downloadMarkdown,
   droppedFileHandle,
   hasFileSystemAccess,
+  hasHandlePermission,
   lastModifiedOf,
   pickMarkdownFile,
   pickSaveLocation,
@@ -335,25 +344,32 @@ function clampSeconds(value: unknown) {
 }
 
 export function useMdBuilder() {
+  const [fileTabId] = useState(getFileTabId);
+  const [canReconnect, setCanReconnect] = useState(fileTabId === null);
+  const [needsFileAccess, setNeedsFileAccess] = useState(false);
   const initialValue = useMemo(() => ({ ...EMPTY_DOCUMENT }), []);
   const {
     value: reviewDoc,
     setValue: setReviewDoc,
     isReady,
   } = useToolState<ReviewDocument>({
-    tool: "md-builder",
+    tool: scopedToolKey("md-builder", fileTabId),
     initialValue,
     serialize: serializeDocument,
     deserialize: deserializeDocument,
   });
-  const { value: newNoteKeyList, setValue: setNewNoteKeyList } = useToolState<string[]>({
-    tool: "md-builder:new-notes",
+  const {
+    value: newNoteKeyList,
+    setValue: setNewNoteKeyList,
+    isReady: areNewNotesReady,
+  } = useToolState<string[]>({
+    tool: scopedToolKey("md-builder:new-notes", fileTabId),
     initialValue: NO_KEYS,
     serialize: serializeKeys,
     deserialize: deserializeKeys,
   });
   const { value: resolvedList, setValue: setResolvedList } = useToolState<ResolvedThread[]>({
-    tool: "md-builder:resolved",
+    tool: scopedToolKey("md-builder:resolved", fileTabId),
     initialValue: NO_RESOLVED,
     serialize: serializeResolved,
     deserialize: deserializeResolved,
@@ -529,7 +545,7 @@ export function useMdBuilder() {
   }, []);
 
   useEffect(() => {
-    if (!hasFileSystemAccess) return;
+    if (!hasFileSystemAccess || fileTabId !== null) return;
     let isMounted = true;
     recallHandle().then((recalled) => {
       if (isMounted) setRememberedHandle(recalled);
@@ -537,7 +553,16 @@ export function useMdBuilder() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [fileTabId]);
+
+  const keepHandle = useCallback(
+    (kept: FileSystemFileHandle) => {
+      setRememberedHandle(kept);
+      void rememberHandle(kept);
+      if (fileTabId !== null) void updateFileTab(fileTabId, { handle: kept });
+    },
+    [fileTabId]
+  );
 
   const loadDocument = useCallback(
     (loaded: LoadedFile, options: LoadOptions = { isRefresh: false }) => {
@@ -560,12 +585,9 @@ export function useMdBuilder() {
       setPendingSelection(null);
       setView("document");
       if (!options.isRefresh) setDocumentPath(null);
-      if (loaded.handle) {
-        setRememberedHandle(loaded.handle);
-        rememberHandle(loaded.handle);
-      }
+      if (loaded.handle) keepHandle(loaded.handle);
     },
-    [resetSync, setNewNoteKeyList, showDocument]
+    [keepHandle, resetSync, setNewNoteKeyList, showDocument]
   );
 
   const openHandle = useCallback(
@@ -640,6 +662,10 @@ export function useMdBuilder() {
           showNotice(MD_BUILDER_TEXT.permissionError);
           return;
         }
+        if (needsFileAccess) {
+          setNeedsFileAccess(false);
+          return;
+        }
         await openHandle(rememberedHandle);
       } catch {
         showNotice(MD_BUILDER_TEXT.loadError);
@@ -662,7 +688,10 @@ export function useMdBuilder() {
 
   const publish = useCallback(() => {
     const sync = syncRef.current;
-    if (!sync.pending.length) return;
+    if (!sync.pending.length) {
+      setIsDirty(false);
+      return;
+    }
     const published = sync.published ?? viewRef.current;
     const log = publishUserChanges(published, viewRef.current, sync.log, sync.pending);
     syncRef.current = { published: null, pending: [], log };
@@ -696,8 +725,7 @@ export function useMdBuilder() {
         setHandle(target);
         setLastModified(modified);
         setIsStale(false);
-        setRememberedHandle(target);
-        rememberHandle(target);
+        keepHandle(target);
         if (viewRef.current.name !== target.name) {
           showDocument({ ...viewRef.current, name: target.name });
         }
@@ -706,7 +734,7 @@ export function useMdBuilder() {
         showNotice(MD_BUILDER_TEXT.saveError);
       }
     },
-    [exportedMarkdown, publish, showDocument, showNotice]
+    [exportedMarkdown, keepHandle, publish, showDocument, showNotice]
   );
 
   const queueDiskWrite = useCallback(() => {
@@ -989,6 +1017,8 @@ export function useMdBuilder() {
 
   const live = useLiveMode({
     hasDocument: reviewDoc.source.length > 0,
+    fileTabId,
+    canReconnect,
     onCall: handleAgentCall,
     onConnected: () => {
       clearAgentAwayTimer();
@@ -1001,7 +1031,79 @@ export function useMdBuilder() {
     },
   });
   const isLive = live.state.connected !== null;
-  const { locateDocument: locateWithBridge, readImage } = live;
+  const { locateDocument: locateWithBridge, readImage, setIsPanelOpen: setIsLivePanelOpen } = live;
+
+  async function connectToSession(session: ClientMcpSession) {
+    if (handle) {
+      const isAllowed = await requestHandlePermission(handle).catch(() => false);
+      if (!isAllowed) showNotice(MD_BUILDER_TEXT.permissionError);
+      setCanReconnect(isAllowed || fileTabId === null);
+    }
+    live.connect(session);
+  }
+
+  const canOpenFileTab = isReady && areNewNotesReady;
+  useEffect(() => {
+    if (fileTabId === null || !canOpenFileTab || needsFileAccess) return;
+    let isMounted = true;
+
+    async function openFileTab(id: string) {
+      const record = await readFileTab(id);
+      if (!isMounted || !record) return;
+      setRememberedHandle(record.handle);
+      try {
+        if (!(await hasHandlePermission(record.handle, "read"))) {
+          if (isMounted) setNeedsFileAccess(true);
+          return;
+        }
+        const loaded = await readHandle(record.handle);
+        const isWritable = await hasHandlePermission(record.handle, "readwrite");
+        if (!isMounted) return;
+        const hasStoredDocument = viewRef.current.source.length > 0;
+        if (record.unsavedSince !== null && hasStoredDocument) {
+          setHandle(record.handle);
+          setLastModified(record.unsavedSince);
+          setIsStale(loaded.lastModified !== record.unsavedSince);
+          setIsDirty(true);
+        } else {
+          loadDocument(loaded, { isRefresh: hasStoredDocument });
+        }
+        setCanReconnect(isWritable);
+        if (takeFileLaunch()) setIsLivePanelOpen(true);
+      } catch {
+        if (isMounted && takeFileLaunch()) showNotice(MD_BUILDER_TEXT.loadError);
+      }
+    }
+
+    void openFileTab(fileTabId);
+    return () => {
+      isMounted = false;
+    };
+  }, [canOpenFileTab, fileTabId, loadDocument, needsFileAccess, setIsLivePanelOpen, showNotice]);
+
+  useEffect(() => {
+    if (!needsFileAccess || !rememberedHandle) return;
+    const askForAccess = () => {
+      requestHandlePermission(rememberedHandle)
+        .then((isAllowed) => {
+          if (isAllowed) setNeedsFileAccess(false);
+          else showNotice(MD_BUILDER_TEXT.permissionError);
+        })
+        .catch(() => showNotice(MD_BUILDER_TEXT.permissionError));
+    };
+    document.addEventListener("click", askForAccess, { once: true, capture: true });
+    return () => document.removeEventListener("click", askForAccess, { capture: true });
+  }, [needsFileAccess, rememberedHandle, showNotice]);
+
+  const hasHandle = handle !== null;
+  useEffect(() => {
+    if (fileTabId === null || !hasHandle) return;
+    void updateFileTab(fileTabId, { unsavedSince: isDirty ? lastModified : null });
+  }, [fileTabId, hasHandle, isDirty, lastModified]);
+
+  useEffect(() => {
+    if (fileTabId !== null && reviewDoc.source) document.title = reviewDoc.name;
+  }, [fileTabId, reviewDoc.name, reviewDoc.source]);
 
   useLayoutEffect(() => {
     liveFilesRef.current = live.state.connected
@@ -1465,7 +1567,7 @@ export function useMdBuilder() {
     comments: sortedComments,
     html,
     hasDocument: reviewDoc.source.length > 0,
-    hasHandle: handle !== null,
+    hasHandle,
     canSave,
     hasFileSystemAccess,
     rememberedName: rememberedHandle?.name ?? null,
@@ -1498,7 +1600,7 @@ export function useMdBuilder() {
 
   return {
     state,
-    live,
+    live: { ...live, connect: connectToSession },
     documentRef,
     fileInputRef,
     openFile,

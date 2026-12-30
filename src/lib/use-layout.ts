@@ -9,6 +9,7 @@ import {
   type LayoutState,
   type PanelSizes,
 } from "./layout-config";
+import { getFileTabId } from "./file-tab";
 import type { ToolId } from "./tool-registry";
 
 export function useLayout() {
@@ -26,7 +27,11 @@ export function useLayout() {
     let isMounted = true;
     loadLayoutState().then((stored) => {
       if (!isMounted) return;
-      if (!hasEditedRef.current) setLayoutState(stored);
+      if (!hasEditedRef.current) {
+        setLayoutState(
+          getFileTabId() === null ? stored : { ...stored, focusedToolId: "md-builder" }
+        );
+      }
       setIsReady(true);
     });
     return () => {
@@ -39,7 +44,7 @@ export function useLayout() {
       hasEditedRef.current = true;
       setLayoutState((current) => {
         const next = update(current);
-        void saveLayoutState(next);
+        if (getFileTabId() === null) void saveLayoutState(next);
         return next;
       });
     },

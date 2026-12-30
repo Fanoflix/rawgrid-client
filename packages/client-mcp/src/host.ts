@@ -23,8 +23,13 @@ export function hostFromAncestry(commands: readonly string[]): SessionHost {
   return { kind: "terminal", app };
 }
 
-function ancestorCommands(startPid: number) {
-  const commands: string[] = [];
+interface Ancestor {
+  pid: number;
+  command: string;
+}
+
+function readAncestors(startPid: number) {
+  const ancestors: Ancestor[] = [];
   let pid = startPid;
   for (let depth = 0; depth < MAX_ANCESTORS && pid > 1; depth++) {
     const line = execFileSync("ps", ["-o", "ppid=,command=", "-p", String(pid)], {
@@ -33,17 +38,17 @@ function ancestorCommands(startPid: number) {
     if (!line) break;
     const [, parent, command] = line.match(/^(\d+)\s+(.*)$/) ?? [];
     if (!parent) break;
-    commands.push(command);
+    ancestors.push({ pid, command });
     pid = Number(parent);
   }
-  return commands;
+  return ancestors;
 }
 
-export function describeHost(startPid: number): SessionHost {
-  if (process.platform === "win32") return UNKNOWN_HOST;
+export function ancestorsOf(startPid: number): Ancestor[] {
+  if (process.platform === "win32") return [];
   try {
-    return hostFromAncestry(ancestorCommands(startPid));
+    return readAncestors(startPid);
   } catch {
-    return UNKNOWN_HOST;
+    return [];
   }
 }

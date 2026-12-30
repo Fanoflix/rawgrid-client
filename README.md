@@ -39,6 +39,7 @@ A browser-based developer toolbox with multiple utilities arranged in a resizabl
 - **Custom theme**: pick the primary color per mode and the ui and code fonts in settings, or edit everything as JSON and copy it to share.
 - **Persistent state**: tool inputs, layout, hidden spaces, theme, font size, and the chosen alarm sound are saved in the browser and restored on reload.
 - **Copy buttons**: hover an output to copy it.
+- **Open `.md` files from your computer**: install rawgrid from Chrome's address bar, then set it as the default app for `.md` files (in Finder: Get Info, Open with, Change All). Each file opens in its own md builder tab, ready to connect to an agent chat.
 - **MD Builder live mode**: add `@rawgrid/client-mcp` to your agent once (`claude mcp add --scope user rawgrid -- npx -y @rawgrid/client-mcp@latest`), click `live` and connect. The agent gets tools to read the document, wait for your comments, reply, comment and resolve threads. Its changes show up as they happen, and each comment you post reaches it right away. See [packages/client-mcp](packages/client-mcp/README.md).
 - **Resolve and reopen**: only you resolve threads (✓ on each card). Resolved threads move to the "resolved" tab, and "reopen" puts one back while its text is still in the document. Agents can apply agreed changes but never resolve.
 - **New notes**: after a refresh, or a round of agent replies in live mode, the notes that are new stay highlighted until the next one. The `n new` button in the comments header jumps between them.
