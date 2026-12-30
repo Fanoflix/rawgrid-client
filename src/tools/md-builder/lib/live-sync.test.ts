@@ -16,6 +16,7 @@ import {
   imageRequestFrom,
   eventForAgent,
   emptyLog,
+  firstBlockRange,
   mapPendingThroughChange,
   noteForDisplay,
   noteKeyFor,
@@ -24,6 +25,7 @@ import {
   rebasePending,
   reopenRange,
   splitNoteTime,
+  threadNoteKeys,
   trimQuote,
   unansweredThreadSeqs,
   unreadReplySeqs,
@@ -58,6 +60,18 @@ function applyOk(doc: ReviewDocument, log: LiveLog, call: AgentCall) {
 const BASE = docFrom(
   "Upload {==one at a time==}{>>why not three?<<} with retries.\n\nThe tray {==stays open==}{>>agent: it closes on done<<}{>>keep it open<<}."
 );
+
+describe("firstBlockRange", () => {
+  it("finds the first paragraph, skipping leading blank lines and trailing spaces", () => {
+    const text = "\n\nfirst line\nsecond line  \n  \nnext block";
+    const range = firstBlockRange(text);
+    expect(text.slice(range.start, range.end)).toBe("first line\nsecond line");
+  });
+
+  it("covers the whole text when there is no blank line", () => {
+    expect(firstBlockRange("one line")).toEqual({ start: 0, end: 8 });
+  });
+});
 
 describe("thread keys and authors", () => {
   it("parses thread keys with or without the t prefix", () => {
@@ -132,15 +146,46 @@ describe("agent calls", () => {
     ).toBe(true);
   });
 
-  it("refuses empty, markup and multi-paragraph replacements", () => {
+  it("refuses empty and markup replacements", () => {
     const change = { tool: "apply_change", threadId: "t1", baseSeq: 0 } as const;
     expect(applyAgentCall(BASE, emptyLog(), { ...change, replacement: " " })).toMatchObject({ reason: "empty_text" });
     expect(applyAgentCall(BASE, emptyLog(), { ...change, replacement: "a{>>b<<}" })).toMatchObject({
       reason: "contains_markup",
     });
-    expect(applyAgentCall(BASE, emptyLog(), { ...change, replacement: "a\n\nb" })).toMatchObject({
-      reason: "crosses_block",
+  });
+
+  it("applies a replacement of several blocks and keeps the thread on the first one", () => {
+    const outcome = applyOk(BASE, emptyLog(), {
+      tool: "apply_change",
+      threadId: "t1",
+      baseSeq: 0,
+      replacement: "two at a time\n\nThen a new paragraph",
     });
+    const markdown = markdownOf(outcome.published);
+    expect(markdown).toContain("Upload {==two at a time==}{>>why not three?<<}\n\nThen a new paragraph with retries.");
+    expect(markdown).toContain("The tray {==stays open==}");
+    const reparsed = parseCriticMarkup(markdown);
+    expect(reparsed.source).toBe(outcome.published.source);
+    expect(reparsed.comments.map((comment) => outcome.published.source.slice(comment.start, comment.end))).toEqual([
+      "two at a time",
+      "stays open",
+    ]);
+  });
+
+  it("splits a commented table into two tables with text between them", () => {
+    const table = "| model | price |\n| --- | --- |\n| a | 1 |\n| b | 2 |";
+    const doc = docFrom(`Intro.\n\n{==${table}==}{>>make this easier to read<<}\n\nOutro.`);
+    const replacement =
+      "Wrong or missing:\n\n| model | price |\n| --- | --- |\n| a | 1 |\n\nCorrect:\n\n| model | price |\n| --- | --- |\n| b | 2 |";
+    const outcome = applyOk(doc, emptyLog(), {
+      tool: "apply_change",
+      threadId: "t1",
+      baseSeq: 0,
+      replacement,
+    });
+    const thread = outcome.published.comments[0];
+    expect(outcome.published.source.slice(thread.start, thread.end)).toBe("Wrong or missing:");
+    expect(parseCriticMarkup(markdownOf(outcome.published)).source).toBe(outcome.published.source);
   });
 
   it("edits text only when it matches once and stays clear of threads", () => {
@@ -353,6 +398,28 @@ describe("addedNoteKeys", () => {
 
   it("finds nothing when the file did not change", () => {
     expect(addedNoteKeys(BASE, docFrom(markdownOf(BASE)))).toEqual([]);
+  });
+});
+
+describe("threadNoteKeys", () => {
+  it("covers every note in the thread and none in other threads", () => {
+    const after = docFrom(
+      "Upload {==one at a time==}{>>why not three?<<}{>>agent: three is fine<<} with {==retries==}{>>agent: how many?<<}."
+    );
+    const [first, second] = [after.comments[0], after.comments[1]];
+    const keys = threadNoteKeys(after.source, first);
+    expect([...keys]).toEqual([noteKeyFor(after.source, first, 0), noteKeyFor(after.source, first, 1)]);
+    expect(keys.has(noteKeyFor(after.source, second, 0))).toBe(false);
+  });
+
+  it("still matches the thread's earlier notes after the user replies", () => {
+    const before = docFrom("Upload {==one at a time==}{>>why not three?<<}{>>agent: three is fine<<}.");
+    const keys = threadNoteKeys(before.source, before.comments[0]);
+    const replied = applyUserOp(before, { kind: "reply", threadId: before.comments[0].id, note: "ok, three" });
+    expect(replied).not.toBeNull();
+    const thread = replied!.comments[0];
+    expect(keys.has(noteKeyFor(replied!.source, thread, 1))).toBe(true);
+    expect(keys.has(noteKeyFor(replied!.source, thread, 2))).toBe(false);
   });
 });
 

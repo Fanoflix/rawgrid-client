@@ -66,6 +66,7 @@ const COMMAND_ACTIONS: CommandAction[] = [
   { id: "md-builder-open", command: "md-builder:open" },
   { id: "md-builder-upload", command: "md-builder:upload" },
   { id: "md-builder-save", command: "md-builder:save" },
+  { id: "md-builder-last-diff", command: "md-builder:last-diff" },
   { id: "md-builder-refresh", command: "md-builder:refresh" },
   { id: "md-builder-paste", command: "md-builder:paste" },
   { id: "md-builder-copy", command: "md-builder:copy" },

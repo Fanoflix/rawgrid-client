@@ -84,6 +84,7 @@ import {
   rebasePending,
   rejectionMessage,
   reopenRange,
+  threadNoteKeys,
   userEventsSince,
   withNoteTime,
   attentionFrom,
@@ -102,6 +103,7 @@ import {
   selectionRect,
 } from "@/tools/md-builder/lib/selection";
 import { useLiveMode } from "@/tools/md-builder/lib/use-live-mode";
+import { useSourceDiff } from "@/tools/md-builder/lib/use-source-diff";
 import {
   agentBriefFor,
   agentGuide,
@@ -197,6 +199,10 @@ export interface MdBuilderState {
   isAgentAway: boolean;
   pendingAgentReplies: Record<number, string>;
   documentPath: string | null;
+  hasLastDiff: boolean;
+  isFlashingDiff: boolean;
+  diffFlashId: number;
+  isShowingLastDiff: boolean;
 }
 
 interface LiveFiles {
@@ -469,6 +475,19 @@ export function useMdBuilder() {
     maxSize: MD_BUILDER_CONFIG.maxFontSize,
   });
 
+  const {
+    diffMarks,
+    hasLastDiff,
+    isFlashing: isFlashingDiff,
+    flashId: diffFlashId,
+    isShowingLastDiff,
+    recordChange,
+    recordReload,
+    endTurn,
+    resetDiffs,
+    toggleLastDiff,
+  } = useSourceDiff();
+
   const imageUrls = useMemo(() => {
     const urls = new Map<string, string>();
     if (!documentPath) return urls;
@@ -494,9 +513,10 @@ export function useMdBuilder() {
     return renderMarkdown(
       reviewDoc.source,
       [...reviewDoc.comments, ...pendingHighlight],
-      imageUrls
+      imageUrls,
+      diffMarks
     );
-  }, [reviewDoc.source, reviewDoc.comments, composer, imageUrls]);
+  }, [reviewDoc.source, reviewDoc.comments, composer, imageUrls, diffMarks]);
 
   const newNoteKeys = useMemo(() => new Set(newNoteKeyList), [newNoteKeyList]);
   const sortedComments = useMemo(
@@ -583,6 +603,8 @@ export function useMdBuilder() {
         loaded.name,
         options.isRefresh ? previous.nextId : 1
       );
+      if (options.isRefresh) recordReload(previous.source, next.source);
+      else resetDiffs();
       showDocument(next);
       setNewNoteKeyList((current) =>
         options.isRefresh ? [...new Set([...current, ...addedNoteKeys(previous, next)])] : NO_KEYS
@@ -598,7 +620,7 @@ export function useMdBuilder() {
       if (!options.isRefresh) setDocumentPath(null);
       if (loaded.handle) keepHandle(loaded.handle);
     },
-    [keepHandle, resetSync, setNewNoteKeyList, showDocument]
+    [keepHandle, recordReload, resetDiffs, resetSync, setNewNoteKeyList, showDocument]
   );
 
   const openHandle = useCallback(
@@ -790,7 +812,9 @@ export function useMdBuilder() {
         pending: rebased.pending,
         log: outcome.log,
       };
+      const sourceBefore = viewRef.current.source;
       showDocument(rebased.view);
+      recordChange(sourceBefore, rebased.view.source);
       setIsDirty(rebased.pending.length > 0);
       if (dropped.length) setDroppedNotes((current) => [...current, ...dropped]);
       if (rebased.idRemap.size) {
@@ -847,7 +871,7 @@ export function useMdBuilder() {
         },
       };
     },
-    [queueDiskWrite, setNewNoteKeyList, showDocument, showNotice]
+    [queueDiskWrite, recordChange, setNewNoteKeyList, showDocument, showNotice]
   );
 
   const waitForActivity = useCallback(
@@ -964,6 +988,7 @@ export function useMdBuilder() {
         const sinceSeq =
           typeof args.sinceSeq === "number" ? args.sinceSeq : syncRef.current.log.seq;
         setPendingReplySeqs((current) => unreadReplySeqs(current, sinceSeq));
+        endTurn();
         setAgentStatus({ isWorking: false, text: MD_BUILDER_COPY.agentWaiting, threadId: null });
         const result = await waitForActivity(args);
         const value = result.ok ? (result.value as { seq: number; events?: unknown[] }) : null;
@@ -996,7 +1021,7 @@ export function useMdBuilder() {
       if (typeof call === "string") return { ok: false, error: call };
       return applyAgentChange(call);
     },
-    [addImage, applyAgentChange, locateDocument, waitForActivity]
+    [addImage, applyAgentChange, endTurn, locateDocument, waitForActivity]
   );
 
   const clearAgentAwayTimer = useCallback(() => {
@@ -1032,6 +1057,7 @@ export function useMdBuilder() {
   );
 
   function showAgentWaiting() {
+    endTurn();
     setIsAgentAway(false);
     setAgentStatus({ isWorking: false, text: MD_BUILDER_COPY.agentWaiting, threadId: null });
   }
@@ -1298,6 +1324,7 @@ export function useMdBuilder() {
     guardUnsaved(() => {
       showDocument({ ...EMPTY_DOCUMENT });
       setNewNoteKeyList(NO_KEYS);
+      resetDiffs();
       resetSync();
       setHandle(null);
       setLastModified(0);
@@ -1468,7 +1495,11 @@ export function useMdBuilder() {
   function addReply(commentId: number, note: string) {
     const trimmed = note.trim();
     if (!trimmed) return;
-    commitUserOp({ kind: "reply", threadId: commentId, note: withNoteTime(trimmed, currentNoteTime()) });
+    const { source, comments } = viewRef.current;
+    const thread = comments.find((comment) => comment.id === commentId);
+    const readKeys = thread ? threadNoteKeys(source, thread) : null;
+    if (!commitUserOp({ kind: "reply", threadId: commentId, note: withNoteTime(trimmed, currentNoteTime()) })) return;
+    if (readKeys) setNewNoteKeyList((current) => current.filter((key) => !readKeys.has(key)));
     setActiveCommentId(commentId);
   }
 
@@ -1646,6 +1677,10 @@ export function useMdBuilder() {
     isAgentAway: isLive && isAgentAway,
     pendingAgentReplies,
     documentPath,
+    hasLastDiff,
+    isFlashingDiff,
+    diffFlashId,
+    isShowingLastDiff,
   };
 
   useReportToolStatus(
@@ -1694,6 +1729,7 @@ export function useMdBuilder() {
     handleDragOver,
     handleDragLeave,
     handleDrop,
+    toggleLastDiff,
     increaseFont,
     decreaseFont,
   };

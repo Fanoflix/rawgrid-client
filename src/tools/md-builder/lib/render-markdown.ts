@@ -1,6 +1,8 @@
 import { MD_BUILDER_COPY } from "@/copy/md-builder";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
 import { sortComments } from "@/tools/md-builder/lib/critic-markup";
+import type { DiffMarks } from "@/tools/md-builder/lib/source-diff";
+import { NO_DIFF_MARKS } from "@/tools/md-builder/lib/source-diff";
 
 export const SOURCE_START_ATTR = "data-s";
 export const SOURCE_END_ATTR = "data-e";
@@ -11,6 +13,14 @@ export const HIGHLIGHT_CLASS = "md-hl";
 export const PENDING_CLASS = "md-pending";
 export const POINT_CLASS = "md-pt";
 export const PENDING_COMMENT_ID = 0;
+
+export const DIFF_INSERTED_CLASS = "md-diff-ins";
+export const DIFF_FLASH_CLASS = "md-diff-new";
+export const DIFF_REMOVED_CLASS = "md-diff-del";
+export const DIFF_REMOVED_BLOCK_CLASS = "md-diff-del-block";
+export const DIFF_CUT_CLASS = "md-diff-cut";
+export const DIFF_AREA_CLASS = "md-diff-area";
+export const DIFF_FLASH_AREA_CLASS = "md-diff-area-new";
 
 const POINT_ICON =
   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
@@ -31,10 +41,34 @@ interface TableCell {
   offset: number;
 }
 
+interface ClassedRange {
+  start: number;
+  end: number;
+  className: string;
+}
+
+type DiffLayer = "lastDiff" | "flash";
+
+interface PendingRemoval {
+  at: number;
+  html: string;
+  layer: DiffLayer;
+}
+
+type MarkCounts = Record<DiffLayer, number>;
+
+interface RenderDiff {
+  ranges: ClassedRange[];
+  removals: PendingRemoval[];
+  nextRemoval: number;
+  marked: MarkCounts;
+}
+
 interface RenderContext {
   comments: ReviewComment[];
   emittedPoints: Set<number>;
   images: ReadonlyMap<string, string>;
+  diff: RenderDiff;
 }
 
 const NO_IMAGES: ReadonlyMap<string, string> = new Map();
@@ -123,21 +157,123 @@ function pointMarker(id: number) {
   return `<span class="${POINT_CLASS}" ${COMMENT_ID_ATTR}="${id}" title="${MD_BUILDER_COPY.comment}">${POINT_ICON}</span>`;
 }
 
+function removedTextHtml(text: string) {
+  const blockClass = text.includes("\n") ? ` ${DIFF_REMOVED_BLOCK_CLASS}` : "";
+  return `<del class="${DIFF_REMOVED_CLASS}${blockClass}">${escapeHtml(text)}</del>`;
+}
+
+const CUT_MARKER_HTML = `<span class="${DIFF_CUT_CLASS}" aria-hidden="true"></span>`;
+
+function buildRenderDiff(marks: DiffMarks): RenderDiff {
+  const ranges: ClassedRange[] = [
+    ...(marks.lastDiff?.insertions ?? []).map((range) => ({
+      ...range,
+      className: DIFF_INSERTED_CLASS,
+    })),
+    ...(marks.flash?.insertions ?? []).map((range) => ({
+      ...range,
+      className: DIFF_FLASH_CLASS,
+    })),
+  ];
+  const removals: PendingRemoval[] = [
+    ...(marks.lastDiff?.removals ?? []).map((removal) => ({
+      at: removal.at,
+      html: removedTextHtml(removal.text),
+      layer: "lastDiff" as const,
+    })),
+    ...(marks.flash?.removals ?? []).map((removal) => ({
+      at: removal.at,
+      html: CUT_MARKER_HTML,
+      layer: "flash" as const,
+    })),
+  ].sort((first, second) => first.at - second.at);
+  return {
+    ranges,
+    removals,
+    nextRemoval: 0,
+    marked: { lastDiff: 0, flash: 0 },
+  };
+}
+
+function countMarks(context: RenderContext, diffClasses: string) {
+  if (!diffClasses) return;
+  const classes = diffClasses.split(" ");
+  if (classes.includes(DIFF_INSERTED_CLASS)) context.diff.marked.lastDiff += 1;
+  if (classes.includes(DIFF_FLASH_CLASS)) context.diff.marked.flash += 1;
+}
+
+function snapshotMarks(context: RenderContext): MarkCounts {
+  return { ...context.diff.marked };
+}
+
+function changeAreaAttribute(context: RenderContext, before: MarkCounts) {
+  const classes = [
+    context.diff.marked.lastDiff > before.lastDiff ? DIFF_AREA_CLASS : "",
+    context.diff.marked.flash > before.flash ? DIFF_FLASH_AREA_CLASS : "",
+  ].filter(Boolean);
+  return classes.length ? ` class="${classes.join(" ")}"` : "";
+}
+
+function diffClassesWithin(context: RenderContext, start: number, end: number) {
+  if (end <= start) return "";
+  const classes = context.diff.ranges
+    .filter((range) => range.start <= start && range.end >= end)
+    .map((range) => range.className)
+    .join(" ");
+  countMarks(context, classes);
+  return classes;
+}
+
+function diffClassesTouching(context: RenderContext, start: number, end: number) {
+  const classes = context.diff.ranges
+    .filter((range) => range.start < end && range.end > start)
+    .map((range) => range.className)
+    .join(" ");
+  countMarks(context, classes);
+  return classes;
+}
+
+function emitRemovalsUpTo(context: RenderContext, offset: number) {
+  const { diff } = context;
+  let html = "";
+  while (
+    diff.nextRemoval < diff.removals.length &&
+    diff.removals[diff.nextRemoval].at <= offset
+  ) {
+    const removal = diff.removals[diff.nextRemoval];
+    html += removal.html;
+    diff.marked[removal.layer] += 1;
+    diff.nextRemoval += 1;
+  }
+  return html;
+}
+
+function emitRemainingRemovals(context: RenderContext) {
+  const before = snapshotMarks(context);
+  const html = emitRemovalsUpTo(context, Infinity);
+  return html ? `<p${changeAreaAttribute(context, before)}>${html}</p>` : "";
+}
+
 function textSpan(
   start: number,
   end: number,
   shown: string,
   isMapped: boolean,
-  comment: ReviewComment | null
+  comment: ReviewComment | null,
+  diffClasses = ""
 ) {
-  const highlightClass =
+  const commentClasses =
     comment?.id === PENDING_COMMENT_ID
       ? `${HIGHLIGHT_CLASS} ${PENDING_CLASS}`
       : HIGHLIGHT_CLASS;
-  const highlight = comment
-    ? ` class="${highlightClass}" ${COMMENT_ID_ATTR}="${comment.id}"`
+  const classes = [comment ? commentClasses : "", diffClasses]
+    .filter(Boolean)
+    .join(" ");
+  const classAttribute = classes ? ` class="${classes}"` : "";
+  const commentAttribute = comment
+    ? ` ${COMMENT_ID_ATTR}="${comment.id}"`
     : "";
-  return `<span${highlight} ${SOURCE_START_ATTR}="${start}" ${SOURCE_END_ATTR}="${end}" ${SOURCE_MAPPED_ATTR}="${isMapped ? 1 : 0}">${escapeHtml(shown)}</span>`;
+  return `<span${classAttribute}${commentAttribute} ${SOURCE_START_ATTR}="${start}" ${SOURCE_END_ATTR}="${end}" ${SOURCE_MAPPED_ATTR}="${isMapped ? 1 : 0}">${escapeHtml(shown)}</span>`;
 }
 
 function renderSourceRange(
@@ -172,14 +308,24 @@ function renderSourceRange(
   };
 
   if (!isMapped) {
-    let html = "";
+    let html = emitRemovalsUpTo(context, start);
     for (const point of points) {
       if (point.start < end) {
         context.emittedPoints.add(point.id);
         html += pointMarker(point.id);
       }
     }
-    return html + textSpan(start, end, shown, false, ranged[0] ?? null);
+    return (
+      html +
+      textSpan(
+        start,
+        end,
+        shown,
+        false,
+        ranged[0] ?? null,
+        diffClassesTouching(context, start, end)
+      )
+    );
   }
 
   const cuts = new Set<number>([start, end]);
@@ -188,12 +334,20 @@ function renderSourceRange(
     cuts.add(Math.min(comment.end, end));
   }
   for (const point of points) cuts.add(point.start);
+  for (const range of context.diff.ranges) {
+    if (range.start > start && range.start < end) cuts.add(range.start);
+    if (range.end > start && range.end < end) cuts.add(range.end);
+  }
+  for (const removal of context.diff.removals) {
+    if (removal.at > start && removal.at < end) cuts.add(removal.at);
+  }
   const boundaries = [...cuts].sort((first, second) => first - second);
 
   let html = "";
   for (let index = 0; index < boundaries.length - 1; index++) {
     const from = boundaries[index];
     const to = boundaries[index + 1];
+    html += emitRemovalsUpTo(context, from);
     html += emitPointsAt(from);
     const owner =
       ranged.find((comment) => comment.start <= from && comment.end >= to) ??
@@ -203,13 +357,16 @@ function renderSourceRange(
       to,
       shown.slice(from - start, to - start),
       true,
-      owner
+      owner,
+      diffClassesWithin(context, from, to)
     );
   }
   if (end === start) {
+    html += emitRemovalsUpTo(context, start);
     html += emitPointsAt(start);
     html += textSpan(start, end, "", true, null);
   } else {
+    html += emitRemovalsUpTo(context, end);
     html += emitPointsAt(end);
   }
   return html;
@@ -355,9 +512,14 @@ function renderInline(
             flush(index);
             const alt = text.slice(index + 2, closeBracket);
             const url = context.images.get(imageSourceOf(text.slice(closeBracket + 2, closeParen)));
+            const imageStart = sourceOffsetAt(index);
+            const imageEnd = sourceOffsetAt(closeParen) + 1;
+            const diffClasses = diffClassesTouching(context, imageStart, imageEnd);
+            const imageClass = diffClasses ? ` ${diffClasses}` : "";
+            html += emitRemovalsUpTo(context, imageStart);
             html += url
-              ? `<img class="md-image" src="${escapeAttribute(url)}" alt="${escapeAttribute(alt)}">`
-              : `<span class="md-img">${escapeHtml(alt || MD_BUILDER_COPY.imageFallback)}</span>`;
+              ? `<img class="md-image${imageClass}" src="${escapeAttribute(url)}" alt="${escapeAttribute(alt)}">`
+              : `<span class="md-img${imageClass}">${escapeHtml(alt || MD_BUILDER_COPY.imageFallback)}</span>`;
             index = closeParen + 1;
             plainFrom = index;
             continue;
@@ -522,18 +684,20 @@ function renderTable(
     return `<${tag}${style}>${body}</${tag}>`;
   };
 
-  let html = `<table><thead><tr>${head
-    .map((cell, column) => renderCell("th", cell, column))
-    .join("")}</tr></thead><tbody>`;
+  const renderRow = (cells: TableCell[], tag: string) => {
+    const before = snapshotMarks(context);
+    const body = cells.map((cell, column) => renderCell(tag, cell, column)).join("");
+    return `<tr${changeAreaAttribute(context, before)}>${body}</tr>`;
+  };
+
+  let html = `<table><thead>${renderRow(head, "th")}</thead><tbody>`;
   let index = startIndex + 2;
   while (
     index < lines.length &&
     !isBlank(lines[index].text) &&
     lines[index].text.includes("|")
   ) {
-    html += `<tr>${splitTableRow(lines[index])
-      .map((cell, column) => renderCell("td", cell, column))
-      .join("")}</tr>`;
+    html += renderRow(splitTableRow(lines[index]), "td");
     index++;
   }
   return { html: `${html}</tbody></table>`, next: index };
@@ -652,6 +816,7 @@ function renderFence(
   startIndex: number,
   fence: RegExpExecArray
 ) {
+  const before = snapshotMarks(context);
   const marker = fence[2][0];
   const closePattern = new RegExp(
     `^\\s*${marker === "`" ? "`" : "~"}{${fence[2].length},}\\s*$`
@@ -674,7 +839,7 @@ function renderFence(
     ? ` class="lang-${escapeAttribute(language)}"`
     : "";
   return {
-    html: `<pre><code${languageClass}>${body}</code></pre>`,
+    html: `<pre${changeAreaAttribute(context, before)}><code${languageClass}>${body}</code></pre>`,
     next: index + 1,
   };
 }
@@ -704,10 +869,11 @@ function renderBlocks(context: RenderContext, lines: SourceLine[]): string {
       const content = line.text
         .slice(heading[0].length)
         .replace(/\s+#+\s*$/, "");
+      const before = snapshotMarks(context);
       const body = content
         ? renderLineInline(context, content, line.offset + heading[0].length)
         : "";
-      html += `<h${level}>${body}</h${level}>`;
+      html += `<h${level}${changeAreaAttribute(context, before)}>${body}</h${level}>`;
       index++;
       continue;
     }
@@ -774,7 +940,9 @@ function renderBlocks(context: RenderContext, lines: SourceLine[]): string {
       });
       text += part;
     });
-    html += `<p>${renderInline(context, text.replace(/\s+$/, ""), pieces)}</p>`;
+    const before = snapshotMarks(context);
+    const body = renderInline(context, text.replace(/\s+$/, ""), pieces);
+    html += `<p${changeAreaAttribute(context, before)}>${body}</p>`;
   }
 
   return html;
@@ -783,14 +951,17 @@ function renderBlocks(context: RenderContext, lines: SourceLine[]): string {
 export function renderMarkdown(
   source: string,
   comments: ReviewComment[],
-  images: ReadonlyMap<string, string> = NO_IMAGES
+  images: ReadonlyMap<string, string> = NO_IMAGES,
+  diffMarks: DiffMarks = NO_DIFF_MARKS
 ): string {
   const context: RenderContext = {
     comments: sortComments(comments),
     emittedPoints: new Set(),
     images,
+    diff: buildRenderDiff(diffMarks),
   };
   let html = renderBlocks(context, splitSourceLines(source));
+  html += emitRemainingRemovals(context);
   for (const comment of context.comments) {
     const isEmitted =
       comment.start === comment.end

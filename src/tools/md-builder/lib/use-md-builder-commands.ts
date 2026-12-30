@@ -19,6 +19,7 @@ export function useMdBuilderWithCommands() {
       subscribe(MD_BUILDER_COMMANDS.refresh, () => mdBuilder.refresh()),
       subscribe(MD_BUILDER_COMMANDS.paste, () => mdBuilder.showPasteView()),
       subscribe(MD_BUILDER_COMMANDS.copy, () => void mdBuilder.copyMarkdown()),
+      subscribe(MD_BUILDER_COMMANDS.lastDiff, () => mdBuilder.toggleLastDiff()),
     ];
     return () => unsubs.forEach((unsubscribe) => unsubscribe());
   });

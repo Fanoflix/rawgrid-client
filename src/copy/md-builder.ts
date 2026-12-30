@@ -1,6 +1,6 @@
 export const MD_BUILDER_COPY = {
   help: [
-    "Open a local .md file, select text and leave comments. Save writes them into the file as CriticMarkup ({==text==}{>>comment<<}), so you can hand the same file to an agent, let it reply or apply the comments, then hit Refresh to read its changes back; new notes stay highlighted until the next refresh. Or click Live to connect your agent, so it reads the document and answers each comment as soon as you post it. Nothing leaves your machine.",
+    "Open a local .md file, select text and leave comments. Save writes them into the file as CriticMarkup ({==text==}{>>comment<<}), so you can hand the same file to an agent, let it reply or apply the comments, then hit Refresh to read its changes back; new notes stay highlighted until the next refresh. Changes from the agent or a refresh flash green for five seconds, and the diff button shows the agent's last turn. Or click Live to connect your agent, so it reads the document and answers each comment as soon as you post it. Nothing leaves your machine.",
   ],
   appearance: {
     theme: "Theme",
@@ -37,6 +37,12 @@ export const MD_BUILDER_COPY = {
   uploadHint: "Open a copy of a Markdown file",
   reopenFile: "Reopen",
   refresh: "Refresh",
+  lastDiff: {
+    show: "Show the last diff",
+    hide: "Hide the last diff",
+    empty: "No changes yet. Your agent's edits and reloads from disk show up here.",
+    jumpToChange: "Jump to change",
+  },
   download: "Download",
   copyAsMarkdown: "Copy as MD",
   copyAsMarkdownHint: "Copy the document and its comments as Markdown",
@@ -132,6 +138,7 @@ export const MD_BUILDER_COPY = {
     idle: "Idle",
     idleHint:
       "This session hasn't used Rawgrid yet. It may be a background session with no terminal.",
+    sessionIdHint: "Session ID. Your agent says this ID when it asks you to connect.",
     ready: "Answers on its own",
     readyHint: "This chat wakes up when you comment. Nothing to paste.",
     handshakeHint: "Connected, but your agent hasn't started. Send it the message below.",

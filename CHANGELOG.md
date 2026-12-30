@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.0
+
+### MD Builder: diff view
+
+- When your agent changes the document, or you reload it from disk, the change lights up for five seconds: full strength for two and a half seconds, then fading out over the rest. Each changed paragraph, list item, heading or table row gets a light green background, and the exact words that changed get a darker green, including inside commented text. A thin red mark shows where text was removed. Ticks on the right edge show where each change is, even off screen, and clicking one scrolls to it.
+- If the change lands while you're on another tab, the flash waits until you come back.
+- Your agent can now apply a comment's change that spans several paragraphs, lists or tables, for example splitting a commented table in two with a line of text between them. Before, MD Builder rejected it with "A comment can only cover text within one line". The thread stays open on the first paragraph, list or table of the new text.
+- The new diff button in the header shows the agent's last turn: every change since it last waited for you, with removed text struck through in red. It stays on until you click it again. A reload from disk counts as one turn. The command palette has "Toggle last diff" too.
+
+### MD Builder
+
+- Replying to a thread marks its new notes as read. "Mark read" is still there for threads you read without replying.
+- The live panel shows each agent session's ID next to its name, for example `e4489351`. It's the same ID your agent gives when it asks you to connect, so you can tell which session to pick.
+- In a narrow tile, the "1 new" button no longer covers the Comments tab, and the save button shows only its icon while an agent is connected.
+
+### JSON Prettify: folding
+
+- Both panes can fold. Hover a pane and click the arrow beside a `{` or `[` to fold it. A folded object or array shows how many keys or items it holds, for example `{ 4 keys }`, and clicking that opens it again.
+- The fold all button in each pane header folds every level, so opening one object shows its keys with everything below them still folded. That's the quickest way to find a property in a huge JSON when you don't know its exact key. The unfold all button opens everything.
+- Folds stay where they were when the pane is rebuilt, for example after you edit the other pane, change the indent or sort the keys.
+- Keyboard: `⌘⌥[` and `⌘⌥]` fold and unfold at the cursor (`Ctrl⇧[` and `Ctrl⇧]` elsewhere). `Ctrl⌥[` folds every level and `Ctrl⌥]` unfolds everything.
+
 ## 1.6.0
 
 ### UX

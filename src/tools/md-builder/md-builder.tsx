@@ -1,4 +1,10 @@
-import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, RefObject } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent,
+  ReactNode,
+  RefObject,
+} from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -6,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Diff,
   Ellipsis,
   FolderOpen,
   Info,
@@ -86,6 +93,10 @@ import {
 } from "@/tools/md-builder/lib/live-sync";
 import {
   COMMENT_ID_ATTR,
+  DIFF_CUT_CLASS,
+  DIFF_FLASH_CLASS,
+  DIFF_INSERTED_CLASS,
+  DIFF_REMOVED_CLASS,
   PENDING_COMMENT_ID,
   renderMarkdown,
 } from "@/tools/md-builder/lib/render-markdown";
@@ -152,6 +163,7 @@ export function MdBuilderTool() {
     setSidebarTab,
     hoverComment,
     toggleCommentsCollapsed,
+    toggleLastDiff,
     documentScrollTopRef,
     handleDragEnter,
     handleDragOver,
@@ -271,6 +283,23 @@ export function MdBuilderTool() {
             )
           )}
           {state.hasDocument && (
+            <Hint side="bottom" label={lastDiffHint(state)}>
+              <span className="flex shrink-0">
+                <Button
+                  type="button"
+                  variant={state.isShowingLastDiff ? "default" : "outline"}
+                  size="icon-xs"
+                  disabled={!state.hasLastDiff}
+                  onClick={toggleLastDiff}
+                  aria-pressed={state.isShowingLastDiff}
+                  aria-label={lastDiffHint(state)}
+                >
+                  <Diff />
+                </Button>
+              </span>
+            </Hint>
+          )}
+          {state.hasDocument && (
             <LivePanel
               state={live.state}
               hasAgentStarted={hasAgentStarted}
@@ -294,7 +323,14 @@ export function MdBuilderTool() {
               }
             >
               <Save />
-              <span className="truncate">{saveLabel}</span>
+              <span
+                className={cn(
+                  "truncate",
+                  live.state.connected && "@max-lg:sr-only",
+                )}
+              >
+                {saveLabel}
+              </span>
             </TooltipTrigger>
             <TooltipContent side="bottom">
               {MD_BUILDER_COPY.saveHint(`${MOD_KEY_LABEL}S`)}
@@ -440,6 +476,9 @@ export function MdBuilderTool() {
                   focusTick={state.focusTick}
                   scrollTopRef={documentScrollTopRef}
                   hideScrollbar
+                  isFlashingDiff={state.isFlashingDiff}
+                  diffFlashId={state.diffFlashId}
+                  isShowingLastDiff={state.isShowingLastDiff}
                   onFocusComment={focusComment}
                   onHoverComment={hoverComment}
                   onBeginComment={beginComment}
@@ -475,6 +514,9 @@ export function MdBuilderTool() {
                   hoveredCommentId={state.hoveredCommentId}
                   focusTick={state.focusTick}
                   scrollTopRef={documentScrollTopRef}
+                  isFlashingDiff={state.isFlashingDiff}
+                  diffFlashId={state.diffFlashId}
+                  isShowingLastDiff={state.isShowingLastDiff}
                   onFocusComment={focusComment}
                   onHoverComment={hoverComment}
                   onBeginComment={beginComment}
@@ -564,6 +606,9 @@ interface DocumentPaneProps {
   focusTick: number;
   scrollTopRef: RefObject<number>;
   hideScrollbar?: boolean;
+  isFlashingDiff: boolean;
+  diffFlashId: number;
+  isShowingLastDiff: boolean;
   onFocusComment: (id: number | null) => void;
   onHoverComment: (id: number | null) => void;
   onBeginComment: () => void;
@@ -592,6 +637,9 @@ function DocumentPane({
   focusTick,
   scrollTopRef,
   hideScrollbar = false,
+  isFlashingDiff,
+  diffFlashId,
+  isShowingLastDiff,
   onFocusComment,
   onHoverComment,
   onBeginComment,
@@ -669,55 +717,181 @@ function DocumentPane({
   }
 
   return (
-    <div
-      ref={documentRef}
-      className={cn(
-        "md-canvas relative h-full w-full overflow-y-auto [contain:inline-size]",
-        hideScrollbar && "[scrollbar-width:none]",
-      )}
-      data-md-theme={appearance.theme}
-      data-md-scheme={appearance.scheme}
-      data-md-width={appearance.width}
-      onClick={handleClick}
-      onMouseOver={handleMouseOver}
-      onMouseLeave={() => onHoverComment(null)}
-    >
-      <article
-        className="md-doc md-page px-4 py-3"
-        style={{ "--md-page-font-size": `${fontSize}px` } as CSSProperties}
-        dangerouslySetInnerHTML={markup}
-      />
+    <div className="relative h-full w-full">
+      <div
+        ref={documentRef}
+        className={cn(
+          "md-canvas relative h-full w-full overflow-y-auto [contain:inline-size]",
+          hideScrollbar && "[scrollbar-width:none]",
+        )}
+        data-md-theme={appearance.theme}
+        data-md-scheme={appearance.scheme}
+        data-md-width={appearance.width}
+        onClick={handleClick}
+        onMouseOver={handleMouseOver}
+        onMouseLeave={() => onHoverComment(null)}
+      >
+        <article
+          className="md-doc md-page px-4 py-3"
+          style={
+            {
+              "--md-page-font-size": `${fontSize}px`,
+              ...DIFF_FLASH_DURATION_STYLE,
+            } as CSSProperties
+          }
+          data-diff-flash={isFlashingDiff && !isShowingLastDiff ? "" : undefined}
+          data-diff-show={isShowingLastDiff ? "" : undefined}
+          dangerouslySetInnerHTML={markup}
+        />
 
-      {selectionAnchor && !composer && (
-        <Button
-          type="button"
-          size="xs"
-          className="absolute z-10 -translate-x-1/2 shadow-md"
-          style={{
-            top: selectionAnchor.top + selectionAnchor.height + 6,
-            left: Math.max(
-              48,
-              selectionAnchor.left + selectionAnchor.width / 2,
-            ),
-          }}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={onBeginComment}
-        >
-          <MessageSquarePlus />
-          {MD_BUILDER_COPY.comment}
-          <Kbd keys={[MOD_KEY_LABEL, COMMENT_SHORTCUT.label]} />
-        </Button>
-      )}
+        {selectionAnchor && !composer && (
+          <Button
+            type="button"
+            size="xs"
+            className="absolute z-10 -translate-x-1/2 shadow-md"
+            style={{
+              top: selectionAnchor.top + selectionAnchor.height + 6,
+              left: Math.max(
+                48,
+                selectionAnchor.left + selectionAnchor.width / 2,
+              ),
+            }}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onBeginComment}
+          >
+            <MessageSquarePlus />
+            {MD_BUILDER_COPY.comment}
+            <Kbd keys={[MOD_KEY_LABEL, COMMENT_SHORTCUT.label]} />
+          </Button>
+        )}
 
-      {composer && (
-        <ComposerPopover
-          composer={composer}
-          onSubmit={onSubmitComment}
-          onCancel={onCancelComment}
+        {composer && (
+          <ComposerPopover
+            composer={composer}
+            onSubmit={onSubmitComment}
+            onCancel={onCancelComment}
+          />
+        )}
+      </div>
+      {(isFlashingDiff || isShowingLastDiff) && (
+        <DiffTicks
+          key={isShowingLastDiff ? "shown" : diffFlashId}
+          documentRef={documentRef}
+          html={html}
+          fontSize={fontSize}
+          isShowing={isShowingLastDiff}
         />
       )}
     </div>
   );
+}
+
+const DIFF_FLASH_DURATION_STYLE = {
+  "--md-diff-flash-duration": `${MD_BUILDER_CONFIG.diffFlashMs}ms`,
+} as CSSProperties;
+
+const FLASH_TICK_SELECTOR = `.${DIFF_FLASH_CLASS}, .${DIFF_CUT_CLASS}`;
+const SHOWN_TICK_SELECTOR = `.${DIFF_INSERTED_CLASS}, .${DIFF_REMOVED_CLASS}`;
+const REMOVAL_SELECTOR = `.${DIFF_REMOVED_CLASS}, .${DIFF_CUT_CLASS}`;
+const TICK_BUCKETS = 200;
+
+interface DiffTick {
+  key: string;
+  ratio: number;
+  isRemoval: boolean;
+}
+
+interface DiffTicksProps {
+  documentRef: React.RefObject<HTMLDivElement | null>;
+  html: string;
+  fontSize: number;
+  isShowing: boolean;
+}
+
+function DiffTicks({ documentRef, html, fontSize, isShowing }: DiffTicksProps) {
+  const [ticks, setTicks] = useState<DiffTick[]>([]);
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
+
+  useEffect(() => {
+    const container = documentRef.current;
+    if (!container) return;
+
+    function measure() {
+      const scrollHeight = container!.scrollHeight || 1;
+      const containerTop = container!.getBoundingClientRect().top;
+      const seen = new Set<string>();
+      const measured: DiffTick[] = [];
+      container!
+        .querySelectorAll<HTMLElement>(
+          isShowing ? SHOWN_TICK_SELECTOR : FLASH_TICK_SELECTOR,
+        )
+        .forEach((element) => {
+          const top =
+            element.getBoundingClientRect().top -
+            containerTop +
+            container!.scrollTop;
+          const ratio = top / scrollHeight;
+          const isRemoval = element.matches(REMOVAL_SELECTOR);
+          const key = `${Math.round(ratio * TICK_BUCKETS)}-${isRemoval}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          measured.push({ key, ratio, isRemoval });
+        });
+      setTicks(measured);
+      setScrollbarWidth(container!.offsetWidth - container!.clientWidth);
+    }
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [documentRef, html, fontSize, isShowing]);
+
+  function scrollToTick(ratio: number) {
+    const container = documentRef.current;
+    if (!container) return;
+    container.scrollTo({
+      top: Math.max(
+        0,
+        ratio * container.scrollHeight - container.clientHeight / 2,
+      ),
+      behavior: "smooth",
+    });
+  }
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-y-0 w-1.5",
+        !isShowing && "md-diff-ticks-flash",
+      )}
+      style={{ right: scrollbarWidth, ...DIFF_FLASH_DURATION_STYLE }}
+    >
+      {ticks.map((tick) => (
+        <button
+          key={tick.key}
+          type="button"
+          tabIndex={-1}
+          aria-label={MD_BUILDER_COPY.lastDiff.jumpToChange}
+          onClick={() => scrollToTick(tick.ratio)}
+          style={{ top: `${tick.ratio * 100}%` }}
+          className={cn(
+            "pointer-events-auto absolute right-0 h-1 w-full cursor-pointer",
+            tick.isRemoval ? "bg-(--diff-removed)" : "bg-(--diff-added)",
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+function lastDiffHint(state: {
+  hasLastDiff: boolean;
+  isShowingLastDiff: boolean;
+}) {
+  if (!state.hasLastDiff) return MD_BUILDER_COPY.lastDiff.empty;
+  if (state.isShowingLastDiff) return MD_BUILDER_COPY.lastDiff.hide;
+  return MD_BUILDER_COPY.lastDiff.show;
 }
 
 interface ComposerPopoverProps {
@@ -848,9 +1022,12 @@ function CommentsPane({
   }, [incomingNote, tab]);
 
   return (
-    <div className="flex h-full w-full flex-col border-l border-border [contain:inline-size]">
+    <div className="@container flex h-full w-full flex-col border-l border-border">
       <div className="flex h-7 shrink-0 items-center gap-1 border-b border-border px-1">
-        <div role="tablist" className="flex min-w-0 *:first:shrink-0">
+        <div
+          role="tablist"
+          className="flex min-w-0 overflow-hidden *:last:shrink-9999"
+        >
           <SidebarTabButton
             isActive={tab === "comments"}
             onSelect={() => onTabChange("comments")}
@@ -878,7 +1055,7 @@ function CommentsPane({
               aria-label={MD_BUILDER_COPY.nextNew}
             >
               {MD_BUILDER_COPY.newThreadCount(newThreadCount)}
-              <ChevronRight />
+              <ChevronRight className="@max-3xs:hidden" />
             </Button>
           </Hint>
         )}
@@ -1764,8 +1941,11 @@ function LivePanel({
             >
               <LiveDot isActive={hasAgentStarted} />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate">
-                  {MD_BUILDER_COPY.live.connectedTo(sessionLabel(connected))}
+                <span className="flex items-center gap-1">
+                  <span className="truncate">
+                    {MD_BUILDER_COPY.live.connectedTo(sessionLabel(connected))}
+                  </span>
+                  <SessionId id={connected.id} />
                 </span>
                 {hasAgentStarted ? (
                   <span className="truncate font-mono text-10 text-muted-foreground">
@@ -1895,7 +2075,8 @@ function SessionList({ state, onConnect }: SessionListProps) {
         >
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1 truncate">
-              {sessionLabel(session)}
+              <span className="truncate">{sessionLabel(session)}</span>
+              <SessionId id={session.id} />
               {session.canWake && (
                 <Hint label={MD_BUILDER_COPY.live.readyHint}>
                   <span className="font-mono text-10 text-muted-foreground">
@@ -1951,6 +2132,16 @@ function SessionList({ state, onConnect }: SessionListProps) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function SessionId({ id }: { id: string }) {
+  return (
+    <Hint label={MD_BUILDER_COPY.live.sessionIdHint}>
+      <span className="shrink-0 bg-muted px-1 font-mono text-10 text-muted-foreground">
+        {id}
+      </span>
+    </Hint>
   );
 }
 

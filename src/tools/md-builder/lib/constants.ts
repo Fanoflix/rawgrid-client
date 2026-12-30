@@ -9,6 +9,7 @@ export interface MdBuilderConfig {
   excerptLength: number;
   focusScrollMs: number;
   blinkMs: number;
+  diffFlashMs: number;
   copiedFeedbackMs: number;
   liveScanMs: number;
   agentAwayMs: number;
@@ -25,6 +26,7 @@ export const MD_BUILDER_CONFIG: MdBuilderConfig = {
   excerptLength: 160,
   focusScrollMs: 250,
   blinkMs: 900,
+  diffFlashMs: 5000,
   copiedFeedbackMs: 1000,
   liveScanMs: 4000,
   agentAwayMs: 120_000,
@@ -56,6 +58,7 @@ export const MD_BUILDER_COMMANDS = {
   refresh: "md-builder:refresh",
   paste: "md-builder:paste",
   copy: "md-builder:copy",
+  lastDiff: "md-builder:last-diff",
 } as const;
 
 export const COMMENT_MOTION = {
@@ -134,7 +137,7 @@ export const LIVE_TOOLS = [
   {
     name: LIVE_TOOL_NAMES.applyChange,
     description:
-      "Replaces a thread's quoted text with the change the user asked for or agreed to. The thread stays open; only the user can resolve threads. Rejected with new_activity if the user added to the thread after baseSeq, so read their latest note first.",
+      "Replaces a thread's quoted text with the change the user asked for or agreed to. The replacement can be several paragraphs, lists or tables, for example a table split in two with a line of text between them. The thread stays open on the first paragraph, list or table of the replacement; only the user can resolve threads. Rejected with new_activity if the user added to the thread after baseSeq, so read their latest note first.",
     inputSchema: {
       type: "object",
       properties: {
