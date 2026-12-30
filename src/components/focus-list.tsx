@@ -1,4 +1,4 @@
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 
 import { Hint } from "@/components/hint";
 import { Kbd } from "@/components/kbd";
@@ -52,7 +52,7 @@ export function FocusList({
           />
         ))}
         {hiddenToolIds.length > 0 && (
-          <span className="mx-3 my-1.5 h-px shrink-0 bg-border" />
+          <span className="mx-2.75 my-1.5 h-px shrink-0 bg-border" />
         )}
         {hiddenToolIds.map((toolId) => (
           <FocusListItem
@@ -78,13 +78,12 @@ function FocusListHeader({ isCollapsed, onToggle }: FocusListHeaderProps) {
   const label = isCollapsed
     ? SHELL_COPY.expandFocusList
     : SHELL_COPY.collapseFocusList;
-  const ToggleIcon = isCollapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <div
       className={cn(
         "flex h-10 shrink-0 items-center border-b border-border max-sm:hidden",
-        isCollapsed ? "pl-1.75" : "justify-between pr-2 pl-3"
+        isCollapsed ? "pl-2" : "justify-between pr-2 pl-2.75"
       )}
     >
       {!isCollapsed && (
@@ -102,8 +101,9 @@ function FocusListHeader({ isCollapsed, onToggle }: FocusListHeaderProps) {
           size="icon-xs"
           aria-label={label}
           onClick={onToggle}
+          className="text-muted-foreground"
         >
-          <ToggleIcon />
+          <PanelLeft />
         </Button>
       </Hint>
     </div>
@@ -150,14 +150,14 @@ function FocusListItem({
         aria-label={name}
         onClick={() => onSelect(toolId)}
         className={cn(
-          "flex h-8 shrink-0 cursor-pointer items-center gap-2 px-3 text-13 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+          "flex h-8 shrink-0 cursor-pointer items-center gap-2 px-2.75 text-13 outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
           isActive
             ? "bg-foreground font-semibold text-background"
             : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground",
           isHidden && !isActive && "opacity-50 hover:opacity-100"
         )}
       >
-        <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
+        <Icon className="shrink-0" />
         {!isCollapsed && (
           <span className="truncate max-sm:sr-only">{name}</span>
         )}

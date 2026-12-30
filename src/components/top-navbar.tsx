@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Pencil, RotateCcw } from "lucide-react";
+import { Focus, Github, Pencil, RotateCcw } from "lucide-react";
 
 import { CommandPaletteTrigger } from "@/components/command-palette-trigger";
-import { FocusIcon } from "@/components/focus-icon";
 import { HiddenSpacesMenu } from "@/components/hidden-spaces-menu";
 import { Hint } from "@/components/hint";
 import { Kbd } from "@/components/kbd";
@@ -134,11 +133,7 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
           }
         >
           {BRAND_COPY.starAndContribute}
-          <img
-            src="github.svg"
-            alt={BRAND_COPY.gitHub}
-            className="size-3 invert dark:invert-0"
-          />
+          <Github role="img" aria-label={BRAND_COPY.gitHub} />
         </Button>
         {hint && hoveredTool && !isFocused && (
           <span
@@ -182,7 +177,7 @@ export function TopNavbar({ layoutState }: TopNavbarProps) {
               variant="ghost"
               onClick={toggleFocusMode}
             >
-              <FocusIcon className="size-3" />
+              <Focus />
               {SHELL_COPY.focusMode}
               <Kbd keys={FOCUS_HOTKEY_KEYS} />
             </Button>

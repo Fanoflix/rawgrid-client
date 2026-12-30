@@ -25,7 +25,7 @@ export function FontSizeButtons({
         onClick={onIncrease}
         aria-label={COMMON_COPY.increaseFont}
       >
-        <Plus className="size-3" />
+        <Plus />
       </Button>
       <Button
         type="button"
@@ -35,7 +35,7 @@ export function FontSizeButtons({
         onClick={onDecrease}
         aria-label={COMMON_COPY.decreaseFont}
       >
-        <Minus className="size-3" />
+        <Minus />
       </Button>
     </>
   );

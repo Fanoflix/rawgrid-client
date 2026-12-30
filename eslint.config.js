@@ -8,6 +8,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 const COPY_PROPS =
   '/^(aria-label|ariaLabel|alt|title|placeholder|label|copyLabel|clearLabel|actionLabel)$/'
 const COPY_MESSAGE = 'Put UI text in src/copy and reference it from here.'
+const ICON_MESSAGE = 'Icons take their size from --icon-size in src/index.css. Remove the size or line width set here.'
 
 export default defineConfig([
   globalIgnores(['dist', 'packages/*/dist']),
@@ -48,6 +49,16 @@ export default defineConfig([
             ':matches(JSXElement, JSXFragment) > JSXExpressionContainer > :matches(Literal, ConditionalExpression > Literal)[value=/[A-Za-z]/]',
           message: COPY_MESSAGE,
         },
+        {
+          selector:
+            'JSXOpeningElement[selfClosing=true][name.name=/^[A-Z]/] > JSXAttribute[name.name="className"] Literal[value=/(^|\\s)size-/]',
+          message: ICON_MESSAGE,
+        },
+        {
+          selector: 'JSXOpeningElement[name.name=/^[A-Z]/] > JSXAttribute[name.name=/^(size|strokeWidth)$/] > JSXExpressionContainer > Literal[raw=/^[0-9]/]',
+          message: ICON_MESSAGE,
+        },
+        { selector: 'Literal[value=/svg[^\\s]*:size-/]', message: ICON_MESSAGE },
       ],
     },
   },

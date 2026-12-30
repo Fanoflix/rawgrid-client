@@ -29,7 +29,7 @@ export function DragOverlayContent({ toolName }: DragOverlayContentProps) {
       )}
     >
       <div className="flex items-center gap-1.5 border-primary/40 border-b border-dashed bg-background px-3 py-1.5">
-        <GripVertical className="size-3.5 text-muted-foreground" />
+        <GripVertical className="text-muted-foreground" />
         <span className="font-medium text-sm">{toolName}</span>
       </div>
     </div>

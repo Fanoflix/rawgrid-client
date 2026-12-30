@@ -2,17 +2,18 @@ import { Fragment, useEffect, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Binary,
+  ArrowRightLeft,
   Braces,
-  Clock,
+  Calendar,
   Diff,
-  FileJson,
-  Hourglass,
-  KeyRound,
-  MessageSquareText,
-  Palette,
+  Droplet,
+  Github,
+  Key,
+  MessageSquare,
   Play,
-  StickyNote,
+  Search,
+  StretchHorizontal,
+  Timer,
   Volume2,
   VolumeX,
   Youtube,
@@ -36,20 +37,20 @@ interface LandingTool {
 }
 
 const TOOLS: LandingTool[] = [
-  { id: "unix-timestamp", icon: Clock },
-  { id: "timer", icon: Hourglass },
-  { id: "jwt-decoder", icon: KeyRound },
-  { id: "color-picker", icon: Palette },
+  { id: "unix-timestamp", icon: Calendar },
+  { id: "timer", icon: Timer },
+  { id: "jwt-decoder", icon: Key },
+  { id: "color-picker", icon: Droplet },
   { id: "json-prettify", icon: Braces },
-  { id: "json-search", icon: FileJson },
-  { id: "base64", icon: Binary },
+  { id: "json-search", icon: Search },
+  { id: "base64", icon: ArrowRightLeft },
   {
     id: "md-builder",
-    icon: MessageSquareText,
+    icon: MessageSquare,
     credit: { label: LANDING_COPY.mdBuilderIdeaAuthor, href: LINKS.mdBuilderIdea },
   },
   { id: "differ", icon: Diff },
-  { id: "stacked-textareas", icon: StickyNote },
+  { id: "stacked-textareas", icon: StretchHorizontal },
   { id: "video-player", icon: Play },
   { id: "youtube-player", icon: Youtube },
 ];
@@ -161,7 +162,7 @@ function OpenToolboxButton({ size }: { size: "xs" | "default" }) {
       className={size === "default" ? "gap-2 text-sm" : undefined}
     >
       {LANDING_COPY.openToolbox}
-      <ArrowRight className={size === "default" ? "size-4" : undefined} />
+      <ArrowRight className={size === "default" ? "" : undefined} />
     </Button>
   );
 }
@@ -176,11 +177,7 @@ function ContributeButton() {
       className="gap-2 text-sm"
     >
       {LANDING_COPY.contribute}
-      <img
-        src="github.svg"
-        alt={BRAND_COPY.gitHub}
-        className="size-3.5 invert dark:invert-0"
-      />
+      <Github role="img" aria-label={BRAND_COPY.gitHub} />
     </Button>
   );
 }
@@ -243,11 +240,7 @@ export function LandingPage() {
             }
           >
             {BRAND_COPY.starAndContribute}
-            <img
-              src="github.svg"
-              alt={BRAND_COPY.gitHub}
-              className="size-3 invert dark:invert-0"
-            />
+            <Github role="img" aria-label={BRAND_COPY.gitHub} />
           </Button>
           <ThemeToggle />
         </div>
@@ -291,7 +284,7 @@ export function LandingPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {TOOLS.map((tool) => (
               <div key={tool.id} className="flex items-start gap-3 p-4">
-                <tool.icon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <tool.icon className="mt-0.5 text-primary" />
                 <div>
                   <p className="text-sm font-medium">{TOOL_COPY[tool.id].name}</p>
                   <p className="text-xs text-muted-foreground">

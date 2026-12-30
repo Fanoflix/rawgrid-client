@@ -38,7 +38,7 @@ export function DocumentThemeMenu({
           render={<Button type="button" variant="outline" size="xs" />}
         >
           <Palette />
-          <span className="@max-xl:sr-only">{COPY.theme}</span>
+          <span className="@max-2xl:sr-only">{COPY.theme}</span>
         </DropdownMenuTrigger>
       </Hint>
       <DropdownMenuContent align="end" className="w-60">

@@ -327,7 +327,7 @@ function SoundSelect({ soundId, onSelect }: SoundSelectProps) {
             FOCUS_RING
           )}
         >
-          <Volume2 className="size-3.5" />
+          <Volume2 />
           <span className="@max-[13rem]/timer:sr-only">
             <SelectValue />
           </span>

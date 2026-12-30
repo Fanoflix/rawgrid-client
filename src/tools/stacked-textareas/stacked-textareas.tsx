@@ -173,7 +173,7 @@ function StackedTextareaRow({
             onClick={onRemove}
             aria-label={STACKED_TEXTAREAS_COPY.removeText}
           >
-            <X className="size-3" />
+            <X />
           </Button>
         ) : null}
       </div>

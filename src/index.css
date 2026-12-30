@@ -361,6 +361,11 @@
   html {
     @apply font-sans;
   }
+  .lucide {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    flex-shrink: 0;
+  }
 }
 
 .tool-base {
@@ -867,8 +872,9 @@
 }
 
 :root {
-  --focus-list-width: calc(208px * var(--font-scale));
+  --focus-list-width: calc(212px * var(--font-scale));
   --grid-gap: 4px;
+  --icon-size: 18px;
   --junction-size: 24px;
 }
 
