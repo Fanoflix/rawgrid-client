@@ -661,27 +661,12 @@
   display: none;
 }
 
-.md-doc[data-diff-show] :is(.md-diff-area, .md-diff-ins) {
+.md-doc[data-diff-show] .md-diff-ins {
   --md-diff-strength: 1;
 }
 
-.md-doc[data-diff-flash] :is(.md-diff-area-new, .md-diff-new, .md-diff-cut) {
+.md-doc[data-diff-flash] :is(.md-diff-new, .md-diff-cut) {
   animation: md-diff-flash var(--md-diff-flash-duration, 5s) both;
-}
-
-.md-doc[data-diff-show] .md-diff-area,
-.md-doc[data-diff-flash] .md-diff-area-new {
-  --md-diff-area-fill: color-mix(
-    in oklab,
-    var(--md-diff-area-color) calc(var(--md-diff-strength) * 100%),
-    transparent
-  );
-  background-color: var(--md-diff-area-fill);
-}
-
-.md-doc[data-diff-show] .md-diff-area:not(tr),
-.md-doc[data-diff-flash] .md-diff-area-new:not(tr) {
-  box-shadow: 0 0 0 0.3em var(--md-diff-area-fill);
 }
 
 .md-doc[data-diff-show] .md-diff-ins:not(.md-hl, img),
@@ -746,7 +731,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-doc[data-diff-flash] :is(.md-diff-area-new, .md-diff-new, .md-diff-cut) {
+  .md-doc[data-diff-flash] :is(.md-diff-new, .md-diff-cut) {
     animation-name: md-diff-flash-still;
   }
 
@@ -828,7 +813,24 @@
 }
 
 .md-doc.md-note {
+  --note-text: color-mix(in oklab, var(--foreground) 76%, transparent);
+  --note-strong: var(--foreground);
   line-height: 1.5;
+  color: var(--note-text);
+}
+
+.md-doc.md-note :is(strong, b, th, h1, h2, h3, h4, h5, h6) {
+  color: var(--note-strong);
+}
+
+.md-doc.md-note.md-note-dimmed {
+  --note-text: var(--muted-foreground);
+  --note-strong: color-mix(in oklab, var(--foreground) 80%, transparent);
+}
+
+.group\/card:hover .md-note-dimmed {
+  --note-text: color-mix(in oklab, var(--foreground) 76%, transparent);
+  --note-strong: var(--foreground);
 }
 
 .md-doc.md-note > :first-child {

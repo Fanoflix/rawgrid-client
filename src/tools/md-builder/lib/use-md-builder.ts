@@ -1,12 +1,16 @@
 import type { ChangeEvent, DragEvent } from "react";
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { redo, undo } from "@codemirror/commands";
+import { EditorSelection } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 
 import { COMMON_COPY } from "@/copy/common";
 import { MD_BUILDER_COPY } from "@/copy/md-builder";
@@ -28,6 +32,8 @@ import {
 import { useReportToolStatus } from "@/lib/tool-status";
 import { useFont } from "@/lib/use-font";
 import { useToolState } from "@/lib/use-tool-state";
+import { syncText } from "@/tools/md-builder/editor/document-editor";
+import type { BoxWithin } from "@/tools/md-builder/editor/geometry";
 import {
   DEFAULT_DOCUMENT_NAME,
   AGENT_STATUS_MAX_LENGTH,
@@ -69,15 +75,18 @@ import type {
 } from "@/tools/md-builder/lib/live-sync";
 import {
   addedNoteKeys,
+  addPendingOp,
   agentCallFrom,
   applyAgentCall,
   applyUserOp,
+  carryNoteKeys,
+  clashesWithTyping,
   documentSnapshot,
   emptyLog,
   eventForAgent,
   imageRequestFrom,
   mapPendingThroughChange,
-  mapPosition,
+  needsAgent,
   noteKeyFor,
   parseThreadKey,
   publishUserChanges,
@@ -91,17 +100,15 @@ import {
   unansweredThreadSeqs,
   unreadReplySeqs,
 } from "@/tools/md-builder/lib/live-sync";
-import {
-  imageSources,
-  PENDING_COMMENT_ID,
-  renderMarkdown,
-} from "@/tools/md-builder/lib/render-markdown";
-import type { SourceRange } from "@/tools/md-builder/lib/selection";
-import {
-  clearSelection,
-  selectedSourceRange,
-  selectionRect,
-} from "@/tools/md-builder/lib/selection";
+import type { OutlineEntry } from "@/tools/md-builder/lib/document-outline";
+import { documentOutline } from "@/tools/md-builder/lib/document-outline";
+import { imageSources } from "@/tools/md-builder/lib/links";
+import type { SourceChange } from "@/tools/md-builder/lib/source-change";
+import { mapPosition, touchesChange } from "@/tools/md-builder/lib/source-change";
+import type { DiffMarks } from "@/tools/md-builder/lib/source-diff";
+import type { TextEdit, TextRange } from "@/tools/md-builder/lib/text-edit";
+import type { DocumentFind } from "@/tools/md-builder/lib/use-document-find";
+import { useDocumentFind } from "@/tools/md-builder/lib/use-document-find";
 import { useLiveMode } from "@/tools/md-builder/lib/use-live-mode";
 import { useSourceDiff } from "@/tools/md-builder/lib/use-source-diff";
 import {
@@ -115,20 +122,18 @@ import {
   resolveImageSource,
 } from "@/tools/md-builder/lib/utils";
 
-export interface SelectionAnchor {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
 export interface PendingSelection {
-  range: SourceRange;
-  anchor: SelectionAnchor;
+  range: TextRange;
+  anchor: BoxWithin;
 }
 
 export interface CommentComposer extends PendingSelection {
   quote: string;
+}
+
+export interface EditHistory {
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 export interface Confirmation {
@@ -168,7 +173,9 @@ export interface MdBuilderState {
   name: string;
   source: string;
   comments: ReviewComment[];
-  html: string;
+  documentId: number;
+  diffMarks: DiffMarks;
+  imageUrls: ReadonlyMap<string, string>;
   hasDocument: boolean;
   hasHandle: boolean;
   canSave: boolean;
@@ -203,6 +210,12 @@ export interface MdBuilderState {
   isFlashingDiff: boolean;
   diffFlashId: number;
   isShowingLastDiff: boolean;
+  find: DocumentFind;
+  canUndo: boolean;
+  canRedo: boolean;
+  outline: OutlineEntry[];
+  isOutlineOpen: boolean;
+  isOutlinePopoverOpen: boolean;
 }
 
 interface LiveFiles {
@@ -226,18 +239,24 @@ const EMPTY_DOCUMENT: ReviewDocument = {
   source: "",
   comments: [],
   nextId: 1,
+  isOpen: false,
 };
 
+const NO_HISTORY: EditHistory = { canUndo: false, canRedo: false };
 const NOTICE_MS = 3200;
 const PAGE_LOAD_SEQ = Date.now();
 const NO_KEYS: string[] = [];
 const NO_RESOLVED: ResolvedThread[] = [];
 const MAX_RESOLVED = 300;
 
+const WINDOWS_LINE_ENDING = "\r\n";
+
 function documentFromMarkdown(text: string, name: string, firstId = 1): ReviewDocument {
-  const parsed = parseCriticMarkup(text);
+  const parsed = parseCriticMarkup(text.replace(/\r\n?/g, "\n"));
   return {
     name,
+    isOpen: true,
+    lineEnding: text.includes(WINDOWS_LINE_ENDING) ? WINDOWS_LINE_ENDING : undefined,
     source: parsed.source,
     comments: parsed.comments.map((comment, index) => ({
       ...comment,
@@ -245,6 +264,11 @@ function documentFromMarkdown(text: string, name: string, firstId = 1): ReviewDo
     })),
     nextId: firstId + parsed.comments.length,
   };
+}
+
+function fileTextOf({ source, comments, lineEnding }: ReviewDocument) {
+  const text = exportCriticMarkup(source, comments);
+  return lineEnding ? text.replace(/\n/g, lineEnding) : text;
 }
 
 function serializeFlag(value: boolean) {
@@ -321,14 +345,16 @@ function deserializeResolved(raw: string) {
 function serializeDocument(reviewDoc: ReviewDocument) {
   return JSON.stringify({
     name: reviewDoc.name,
-    markdown: exportCriticMarkup(reviewDoc.source, reviewDoc.comments),
+    markdown: fileTextOf(reviewDoc),
+    isOpen: reviewDoc.isOpen,
   });
 }
 
 function deserializeDocument(raw: string): ReviewDocument {
   try {
-    const parsed = JSON.parse(raw) as { name?: string; markdown?: string };
+    const parsed = JSON.parse(raw) as { name?: string; markdown?: string; isOpen?: boolean };
     if (typeof parsed?.markdown !== "string") return { ...EMPTY_DOCUMENT };
+    if (!parsed.markdown && !parsed.isOpen) return { ...EMPTY_DOCUMENT };
     return documentFromMarkdown(
       parsed.markdown,
       parsed.name || DEFAULT_DOCUMENT_NAME
@@ -338,16 +364,6 @@ function deserializeDocument(raw: string): ReviewDocument {
   }
 }
 
-function anchorWithin(container: HTMLElement, rect: DOMRect): SelectionAnchor {
-  const containerRect = container.getBoundingClientRect();
-  return {
-    top: rect.top - containerRect.top + container.scrollTop,
-    left: rect.left - containerRect.left + container.scrollLeft,
-    width: rect.width,
-    height: rect.height,
-  };
-}
-
 function currentNoteTime() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 }
@@ -355,6 +371,14 @@ function currentNoteTime() {
 function clampSeconds(value: unknown) {
   const seconds = typeof value === "number" ? value : MD_BUILDER_CONFIG.waitDefaultSeconds;
   return Math.min(MD_BUILDER_CONFIG.waitMaxSeconds, Math.max(1, Math.round(seconds)));
+}
+
+function isDocumentOpen(reviewDoc: ReviewDocument) {
+  return reviewDoc.isOpen ?? reviewDoc.source.length > 0;
+}
+
+function touchesRange(range: TextRange, change: SourceChange) {
+  return touchesChange(range.start, range.end, change);
 }
 
 export function useMdBuilder() {
@@ -440,14 +464,27 @@ export function useMdBuilder() {
     null
   );
   const [focusTick, setFocusTick] = useState(0);
-  const documentScrollTopRef = useRef(0);
+  const { value: isOutlineOpen, setValue: setIsOutlineOpen } = useToolState<boolean>({
+    tool: "md-builder:outline",
+    initialValue: true,
+    serialize: serializeFlag,
+    deserialize: deserializeFlag,
+  });
+  const [isOutlinePopoverOpen, setIsOutlinePopoverOpen] = useState(false);
+  const [history, setHistory] = useState<EditHistory>(NO_HISTORY);
+  const [documentId, setDocumentId] = useState(0);
+  const replyDraftsRef = useRef(new Map<string, string>());
+  const toolRef = useRef<HTMLDivElement | null>(null);
 
   const documentRef = useRef<HTMLDivElement | null>(null);
+  const editorRef = useRef<EditorView | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dragCounterRef = useRef(0);
   const noticeTimerRef = useRef<number | null>(null);
 
   const viewRef = useRef<ReviewDocument>(reviewDoc);
+  const isViewOwnedRef = useRef(false);
+  const typingTimerRef = useRef<number | null>(null);
   const handleRef = useRef<FileSystemFileHandle | null>(null);
   const lastModifiedRef = useRef(0);
   const composerRef = useRef<CommentComposer | null>(null);
@@ -460,7 +497,7 @@ export function useMdBuilder() {
   const diskWriteRef = useRef<Promise<void>>(Promise.resolve());
 
   useLayoutEffect(() => {
-    viewRef.current = reviewDoc;
+    if (!isViewOwnedRef.current) viewRef.current = reviewDoc;
     handleRef.current = handle;
     lastModifiedRef.current = lastModified;
     composerRef.current = composer;
@@ -483,40 +520,29 @@ export function useMdBuilder() {
     isShowingLastDiff,
     recordChange,
     recordReload,
+    carryTextEdit,
     endTurn,
     resetDiffs,
     toggleLastDiff,
   } = useSourceDiff();
 
+  const imageList = imageSources(reviewDoc.source).join("\n");
+  const documentImages = useMemo(() => imageList.split("\n").filter(Boolean), [imageList]);
   const imageUrls = useMemo(() => {
     const urls = new Map<string, string>();
     if (!documentPath) return urls;
-    for (const source of imageSources(reviewDoc.source)) {
+    for (const source of documentImages) {
       const path = resolveImageSource(documentPath, source);
       const url = path === null ? undefined : imageUrlsByPath[path];
       if (url) urls.set(source, url);
     }
     return urls;
-  }, [documentPath, imageUrlsByPath, reviewDoc.source]);
+  }, [documentImages, documentPath, imageUrlsByPath]);
 
-  const html = useMemo(() => {
-    const pendingHighlight: ReviewComment[] = composer
-      ? [
-          {
-            id: PENDING_COMMENT_ID,
-            start: composer.range.start,
-            end: composer.range.end,
-            notes: [],
-          },
-        ]
-      : [];
-    return renderMarkdown(
-      reviewDoc.source,
-      [...reviewDoc.comments, ...pendingHighlight],
-      imageUrls,
-      diffMarks
-    );
-  }, [reviewDoc.source, reviewDoc.comments, composer, imageUrls, diffMarks]);
+  const hasDocument = isDocumentOpen(reviewDoc);
+  const outlinedSource = useDeferredValue(reviewDoc.source);
+  const outline = useMemo(() => documentOutline(outlinedSource), [outlinedSource]);
+  const find = useDocumentFind(editorRef, reviewDoc.source);
 
   const newNoteKeys = useMemo(() => new Set(newNoteKeyList), [newNoteKeyList]);
   const sortedComments = useMemo(
@@ -558,11 +584,25 @@ export function useMdBuilder() {
 
   const showDocument = useCallback(
     (next: ReviewDocument) => {
+      isViewOwnedRef.current = true;
       viewRef.current = next;
       setReviewDoc(next);
     },
     [setReviewDoc]
   );
+
+  const showDocumentInEditor = useCallback(
+    (next: ReviewDocument) => {
+      showDocument(next);
+      if (editorRef.current) syncText(editorRef.current, next.source);
+    },
+    [showDocument]
+  );
+
+  const clearTypingTimer = useCallback(() => {
+    if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = null;
+  }, []);
 
   const resetSync = useCallback(() => {
     const { log } = syncRef.current;
@@ -571,9 +611,10 @@ export function useMdBuilder() {
       pending: [],
       log: { ...emptyLog(log.firstSeq), seq: log.seq },
     };
+    clearTypingTimer();
     setIsDirty(false);
     setDroppedNotes([]);
-  }, []);
+  }, [clearTypingTimer]);
 
   useEffect(() => {
     if (!hasFileSystemAccess || fileTabId !== null) return;
@@ -603,9 +644,15 @@ export function useMdBuilder() {
         loaded.name,
         options.isRefresh ? previous.nextId : 1
       );
-      if (options.isRefresh) recordReload(previous.source, next.source);
-      else resetDiffs();
-      showDocument(next);
+      if (options.isRefresh) {
+        recordReload(previous.source, next.source);
+        showDocumentInEditor(next);
+      } else {
+        resetDiffs();
+        showDocument(next);
+        setDocumentId((current) => current + 1);
+        setHistory(NO_HISTORY);
+      }
       setNewNoteKeyList((current) =>
         options.isRefresh ? [...new Set([...current, ...addedNoteKeys(previous, next)])] : NO_KEYS
       );
@@ -620,7 +667,7 @@ export function useMdBuilder() {
       if (!options.isRefresh) setDocumentPath(null);
       if (loaded.handle) keepHandle(loaded.handle);
     },
-    [keepHandle, recordReload, resetDiffs, resetSync, setNewNoteKeyList, showDocument]
+    [keepHandle, recordReload, resetDiffs, resetSync, setNewNoteKeyList, showDocument, showDocumentInEditor]
   );
 
   const openHandle = useCallback(
@@ -714,12 +761,10 @@ export function useMdBuilder() {
     );
   }, [guardUnsaved, handle, openHandle]);
 
-  const exportedMarkdown = useCallback(
-    () => exportCriticMarkup(reviewDoc.source, reviewDoc.comments),
-    [reviewDoc.source, reviewDoc.comments]
-  );
+  const exportedMarkdown = useCallback(() => fileTextOf(viewRef.current), []);
 
   const publish = useCallback(() => {
+    clearTypingTimer();
     const sync = syncRef.current;
     if (!sync.pending.length) {
       setIsDirty(false);
@@ -747,8 +792,10 @@ export function useMdBuilder() {
       }
     }
     setIsDirty(false);
-    waitersRef.current.forEach((wake) => wake());
-  }, []);
+    if (log.events.some((event) => event.seq > sync.log.seq && needsAgent(event))) {
+      waitersRef.current.forEach((wake) => wake());
+    }
+  }, [clearTypingTimer]);
 
   const writeTo = useCallback(
     async (target: FileSystemFileHandle) => {
@@ -778,12 +825,12 @@ export function useMdBuilder() {
         const onDisk = await lastModifiedOf(target);
         if (onDisk !== null && onDisk !== lastModifiedRef.current) {
           setIsStale(true);
+          setIsDirty(true);
           return;
         }
-        const published = syncRef.current.published ?? viewRef.current;
         const modified = await writeHandle(
           target,
-          exportCriticMarkup(published.source, published.comments)
+          fileTextOf(syncRef.current.published ?? viewRef.current)
         );
         lastModifiedRef.current = modified;
         setLastModified(modified);
@@ -791,12 +838,26 @@ export function useMdBuilder() {
       .catch(() => showNotice(MD_BUILDER_COPY.saveError));
   }, [showNotice]);
 
+  const publishTyping = useCallback(() => {
+    publish();
+    queueDiskWrite();
+  }, [publish, queueDiskWrite]);
+
   const applyAgentChange = useCallback(
     (call: AgentCall): ClientMcpCallResult => {
       const sync = syncRef.current;
       const published = sync.published ?? viewRef.current;
       const outcome = applyAgentCall(published, sync.log, call, currentNoteTime());
       if (!outcome.ok) return { ok: false, error: outcome.message };
+      const openComposer = composerRef.current;
+      const isEditingChangedText =
+        outcome.change !== null &&
+        (clashesWithTyping(sync.pending, outcome.change) ||
+          (openComposer !== null && touchesRange(openComposer.range, outcome.change)));
+      if (isEditingChangedText) {
+        publishTyping();
+        return { ok: false, error: rejectionMessage("user_editing") };
+      }
 
       let pending = sync.pending;
       const dropped: DroppedOp[] = [];
@@ -813,9 +874,10 @@ export function useMdBuilder() {
         log: outcome.log,
       };
       const sourceBefore = viewRef.current.source;
-      showDocument(rebased.view);
+      showDocumentInEditor(rebased.view);
       recordChange(sourceBefore, rebased.view.source);
-      setIsDirty(rebased.pending.length > 0);
+      const isTypingQueued = typingTimerRef.current !== null;
+      setIsDirty(rebased.pending.length > 0 && !isTypingQueued);
       if (dropped.length) setDroppedNotes((current) => [...current, ...dropped]);
       if (rebased.idRemap.size) {
         setActiveCommentId((current) =>
@@ -824,14 +886,10 @@ export function useMdBuilder() {
       }
 
       const change = outcome.change;
-      const openComposer = composerRef.current;
       if (change && openComposer) {
         const start = mapPosition(openComposer.range.start, change);
         const end = mapPosition(openComposer.range.end, change);
-        if (start === null || end === null) {
-          setComposer(null);
-          showNotice(MD_BUILDER_COPY.composerMoved);
-        } else {
+        if (start !== null && end !== null) {
           setComposer({ ...openComposer, range: { start, end } });
         }
       }
@@ -871,7 +929,7 @@ export function useMdBuilder() {
         },
       };
     },
-    [queueDiskWrite, recordChange, setNewNoteKeyList, showDocument, showNotice]
+    [publishTyping, queueDiskWrite, recordChange, setNewNoteKeyList, showDocumentInEditor]
   );
 
   const waitForActivity = useCallback(
@@ -893,7 +951,7 @@ export function useMdBuilder() {
       const eventsNow = () => userEventsSince(syncRef.current.log, sinceSeq);
 
       let timedOut = false;
-      if (!eventsNow().length) {
+      if (!eventsNow().some(needsAgent)) {
         timedOut = await new Promise<boolean>((resolve) => {
           const timer = window.setTimeout(() => {
             waitersRef.current.delete(wake);
@@ -972,7 +1030,7 @@ export function useMdBuilder() {
 
   const respondToAgent = useCallback(
     async (tool: string, args: Record<string, unknown>): Promise<ClientMcpCallResult> => {
-      if (!viewRef.current.source) return { ok: false, error: MD_BUILDER_AGENT_COPY.noDocument };
+      if (!isDocumentOpen(viewRef.current)) return { ok: false, error: MD_BUILDER_AGENT_COPY.noDocument };
       if (tool === LIVE_TOOL_NAMES.setStatus) {
         const text = typeof args.text === "string" ? args.text.trim() : "";
         const threadId =
@@ -991,9 +1049,9 @@ export function useMdBuilder() {
         endTurn();
         setAgentStatus({ isWorking: false, text: MD_BUILDER_COPY.agentWaiting, threadId: null });
         const result = await waitForActivity(args);
-        const value = result.ok ? (result.value as { seq: number; events?: unknown[] }) : null;
-        if (value?.events?.length) {
-          setAgentReadSeq(value.seq);
+        const value = result.ok ? (result.value as { seq: number; timedOut?: boolean; events?: unknown[] }) : null;
+        if (value?.events?.length) setAgentReadSeq(value.seq);
+        if (value?.events?.length && !value.timedOut) {
           setAgentStatus({ isWorking: true, text: MD_BUILDER_COPY.agentThinking, threadId: null });
         }
         return result;
@@ -1078,7 +1136,7 @@ export function useMdBuilder() {
   }
 
   const live = useLiveMode({
-    hasDocument: reviewDoc.source.length > 0,
+    hasDocument,
     fileTabId,
     canReconnect,
     onCall: handleAgentCall,
@@ -1135,7 +1193,7 @@ export function useMdBuilder() {
         const loaded = await readHandle(record.handle);
         const isWritable = await hasHandlePermission(record.handle, "readwrite");
         if (!isMounted) return;
-        const hasStoredDocument = viewRef.current.source.length > 0;
+        const hasStoredDocument = isDocumentOpen(viewRef.current);
         if (record.unsavedSince !== null && hasStoredDocument) {
           setHandle(record.handle);
           setLastModified(record.unsavedSince);
@@ -1178,8 +1236,8 @@ export function useMdBuilder() {
   }, [fileTabId, hasHandle, isDirty, lastModified]);
 
   useEffect(() => {
-    if (fileTabId !== null && reviewDoc.source) document.title = reviewDoc.name;
-  }, [fileTabId, reviewDoc.name, reviewDoc.source]);
+    if (fileTabId !== null && hasDocument) document.title = reviewDoc.name;
+  }, [fileTabId, hasDocument, reviewDoc.name]);
 
   useLayoutEffect(() => {
     liveFilesRef.current = live.state.connected
@@ -1187,14 +1245,13 @@ export function useMdBuilder() {
       : null;
   });
 
-  const hasDocument = reviewDoc.source.length > 0;
   useEffect(() => {
     if (isLive && hasDocument && documentPath === null) void locateDocument();
   }, [documentPath, hasDocument, isLive, locateDocument, reviewDoc.name]);
 
   useEffect(() => {
     if (!isLive || !documentPath) return;
-    for (const source of imageSources(reviewDoc.source)) {
+    for (const source of documentImages) {
       const path = resolveImageSource(documentPath, source);
       if (path === null || requestedImagesRef.current.has(path)) continue;
       requestedImagesRef.current.add(path);
@@ -1205,7 +1262,7 @@ export function useMdBuilder() {
         setImageUrlsByPath((current) => ({ ...current, [path]: url }));
       });
     }
-  }, [documentPath, isLive, readImage, reviewDoc.source]);
+  }, [documentImages, documentPath, isLive, readImage]);
 
   const imageUrlsRef = useRef(imageUrlsByPath);
   useLayoutEffect(() => {
@@ -1235,7 +1292,7 @@ export function useMdBuilder() {
   }, [agentStatus, isLive, pendingReplySeqs]);
 
   const canSave =
-    reviewDoc.source.length > 0 && (isDirty || (handle === null && !isLive));
+    hasDocument && (isDirty || (handle === null && !isLive));
 
   const save = useCallback(async () => {
     if (!canSave) return;
@@ -1277,12 +1334,12 @@ export function useMdBuilder() {
   ]);
 
   function download() {
-    if (!reviewDoc.source) return;
+    if (!hasDocument) return;
     downloadMarkdown(exportedMarkdown(), reviewDoc.name);
   }
 
   const copyMarkdown = useCallback(async () => {
-    if (!reviewDoc.source) return;
+    if (!hasDocument) return;
     await navigator.clipboard.writeText(exportedMarkdown());
     setIsCopied(true);
     if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current);
@@ -1290,7 +1347,7 @@ export function useMdBuilder() {
       () => setIsCopied(false),
       MD_BUILDER_CONFIG.copiedFeedbackMs
     );
-  }, [exportedMarkdown, reviewDoc.source]);
+  }, [exportedMarkdown, hasDocument]);
 
   async function copyAgentPrompt() {
     if (isLive) {
@@ -1332,6 +1389,7 @@ export function useMdBuilder() {
       setActiveCommentId(null);
       setComposer(null);
       setPendingSelection(null);
+      setHistory(NO_HISTORY);
     }, COMMON_COPY.close);
   }
 
@@ -1370,39 +1428,13 @@ export function useMdBuilder() {
   }, [handle, lastModified]);
 
   useEffect(() => {
-    if (!isDirty) return;
     function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
+      const isTypingUnsaved = syncRef.current.pending.length > 0;
+      if (isDirty || isTypingUnsaved) event.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
-
-  useEffect(() => {
-    if (composer || !reviewDoc.source) return;
-    let frame = 0;
-
-    function updateSelection() {
-      frame = 0;
-      const container = documentRef.current;
-      if (!container) return;
-      const range = selectedSourceRange(container, reviewDoc.source);
-      const rect = range ? selectionRect() : null;
-      setPendingSelection(
-        range && rect ? { range, anchor: anchorWithin(container, rect) } : null
-      );
-    }
-
-    function scheduleUpdate() {
-      if (!frame) frame = window.requestAnimationFrame(updateSelection);
-    }
-
-    document.addEventListener("selectionchange", scheduleUpdate);
-    return () => {
-      document.removeEventListener("selectionchange", scheduleUpdate);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [composer, reviewDoc.source]);
 
   useEffect(
     () => () => {
@@ -1411,7 +1443,17 @@ export function useMdBuilder() {
     []
   );
 
-  function commitUserOp(op: UserOp) {
+  useEffect(() => clearTypingTimer, [clearTypingTimer]);
+
+  useEffect(() => {
+    function publishWhenHidden() {
+      if (document.hidden && typingTimerRef.current !== null) publishTyping();
+    }
+    document.addEventListener("visibilitychange", publishWhenHidden);
+    return () => document.removeEventListener("visibilitychange", publishWhenHidden);
+  }, [publishTyping]);
+
+  function recordOp(op: UserOp) {
     const current = viewRef.current;
     const next = applyUserOp(current, op);
     if (!next) return false;
@@ -1419,15 +1461,69 @@ export function useMdBuilder() {
     syncRef.current = {
       ...sync,
       published: sync.published ?? current,
-      pending: [...sync.pending, op],
+      pending: addPendingOp(sync.pending, op, next),
     };
     showDocument(next);
-    setIsDirty(true);
-    if (isLive) {
-      publish();
-      queueDiskWrite();
-    }
     return true;
+  }
+
+  function commitUserOp(op: UserOp) {
+    if (!recordOp(op)) return false;
+    if (isLive) publishTyping();
+    else setIsDirty(true);
+    return true;
+  }
+
+  function commitTyping(edits: TextEdit[]) {
+    for (const edit of edits) {
+      const before = viewRef.current;
+      if (!recordOp({ kind: "edit-text", ...edit })) {
+        if (editorRef.current) syncText(editorRef.current, viewRef.current.source);
+        return;
+      }
+      const after = viewRef.current;
+      carryTextEdit(edit);
+      setNewNoteKeyList((current) =>
+        current.length ? carryNoteKeys(current, before, after) : current
+      );
+    }
+    if (!isLive) {
+      setIsDirty(true);
+      return;
+    }
+    clearTypingTimer();
+    typingTimerRef.current = window.setTimeout(publishTyping, MD_BUILDER_CONFIG.typingPauseMs);
+  }
+
+  function trackHistory(next: EditHistory) {
+    setHistory((current) =>
+      current.canUndo === next.canUndo && current.canRedo === next.canRedo ? current : next
+    );
+  }
+
+  function undoTextEdit() {
+    const isUndone = editorRef.current !== null && undo(editorRef.current);
+    if (!isUndone) showNotice(MD_BUILDER_COPY.textEdit.nothingToUndo);
+  }
+
+  function redoTextEdit() {
+    const isRedone = editorRef.current !== null && redo(editorRef.current);
+    if (!isRedone) showNotice(MD_BUILDER_COPY.textEdit.nothingToRedo);
+  }
+
+  function refuseMarkup() {
+    showNotice(MD_BUILDER_COPY.textEdit.markupError);
+  }
+
+  const trackSelection = useCallback((selection: PendingSelection | null) => {
+    if (composerRef.current) return;
+    setPendingSelection(selection);
+  }, []);
+
+  function toggleOutline() {
+    const width = toolRef.current?.clientWidth ?? 0;
+    if (width >= MD_BUILDER_CONFIG.outlineMinWidth) setIsOutlineOpen((current) => !current);
+    else setIsOutlinePopoverOpen((current) => !current);
   }
 
   function beginComment() {
@@ -1446,16 +1542,27 @@ export function useMdBuilder() {
     setPendingSelection(null);
   }
 
+  const closeComposer = useCallback(() => {
+    const end = composerRef.current?.range.end;
+    composerRef.current = null;
+    setComposer(null);
+    const editor = editorRef.current;
+    if (!editor || end === undefined) return;
+    editor.focus();
+    editor.dispatch({ selection: EditorSelection.cursor(Math.min(end, editor.state.doc.length)) });
+  }, []);
+
   useEffect(() => {
     if (!composer) return;
     function handleCancelShortcut(event: KeyboardEvent) {
       if (event.key !== CANCEL_SHORTCUT.key) return;
       event.preventDefault();
-      setComposer(null);
+      event.stopPropagation();
+      closeComposer();
     }
     window.addEventListener("keydown", handleCancelShortcut, true);
     return () => window.removeEventListener("keydown", handleCancelShortcut, true);
-  }, [composer]);
+  }, [closeComposer, composer]);
 
   useEffect(() => {
     if (!pendingSelection || composer) return;
@@ -1467,10 +1574,6 @@ export function useMdBuilder() {
     window.addEventListener("keydown", handleCommentShortcut);
     return () => window.removeEventListener("keydown", handleCommentShortcut);
   });
-
-  function cancelComment() {
-    setComposer(null);
-  }
 
   function submitComment(note: string) {
     const trimmed = note.trim();
@@ -1487,8 +1590,7 @@ export function useMdBuilder() {
       showNotice(MD_BUILDER_COPY.overlapError);
       return;
     }
-    setComposer(null);
-    clearSelection();
+    closeComposer();
     setActiveCommentId(id);
   }
 
@@ -1583,6 +1685,12 @@ export function useMdBuilder() {
     setFocusTick((tick) => tick + 1);
   }
 
+  function openComment(commentId: number) {
+    setActiveCommentId(commentId);
+    setIsCommentsCollapsed(false);
+    setSidebarTab("comments");
+  }
+
   function focusNextNew() {
     if (!newThreadIds.length) return;
     const currentIndex = activeCommentId === null ? -1 : newThreadIds.indexOf(activeCommentId);
@@ -1594,7 +1702,6 @@ export function useMdBuilder() {
   }
 
   function toggleCommentsCollapsed() {
-    documentScrollTopRef.current = documentRef.current?.scrollTop ?? 0;
     setIsCommentsCollapsed((current) => !current);
   }
 
@@ -1646,8 +1753,10 @@ export function useMdBuilder() {
     name: reviewDoc.name,
     source: reviewDoc.source,
     comments: sortedComments,
-    html,
-    hasDocument: reviewDoc.source.length > 0,
+    documentId,
+    diffMarks,
+    imageUrls,
+    hasDocument,
     hasHandle,
     canSave,
     hasFileSystemAccess,
@@ -1681,6 +1790,12 @@ export function useMdBuilder() {
     isFlashingDiff,
     diffFlashId,
     isShowingLastDiff,
+    find,
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    outline,
+    isOutlineOpen,
+    isOutlinePopoverOpen,
   };
 
   useReportToolStatus(
@@ -1692,6 +1807,10 @@ export function useMdBuilder() {
     state,
     live: { ...live, connect: connectToSession },
     documentRef,
+    toolRef,
+    editorRef,
+    viewRef,
+    replyDraftsRef,
     fileInputRef,
     openFile,
     uploadFile,
@@ -1709,7 +1828,16 @@ export function useMdBuilder() {
     confirmPending,
     cancelConfirmation,
     beginComment,
-    cancelComment,
+    commitTyping,
+    trackHistory,
+    trackSelection,
+    refuseMarkup,
+    openComment,
+    undoTextEdit,
+    redoTextEdit,
+    toggleOutline,
+    setIsOutlinePopoverOpen,
+    cancelComment: closeComposer,
     submitComment,
     addReply,
     editNote,
@@ -1724,7 +1852,6 @@ export function useMdBuilder() {
     focusNextNew,
     hoverComment,
     toggleCommentsCollapsed,
-    documentScrollTopRef,
     handleDragEnter,
     handleDragOver,
     handleDragLeave,

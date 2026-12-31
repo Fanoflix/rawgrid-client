@@ -10,11 +10,12 @@ export const MD_BUILDER_AGENT_COPY = {
     "4. You can't resolve threads. I resolve them myself.",
     "5. Write each note exactly as you would write your reply to me in this chat, in Markdown with real line breaks. Don't sign notes.",
     "6. Always pass the latest seq you read as baseSeq. If a call is rejected, follow the reason it gives, usually by calling get_document again.",
+    "7. I also edit the document myself. An edit-text event is one of my edits: quote is the text before, note is the text after. Keep my wording, don't change it back, and don't reply to these events.",
   ],
   guideEndTurn:
-    "7. When every thread is answered, end your turn. Don't wait for more comments: this chat is woken when I add one.",
+    "8. When every thread is answered, end your turn. Don't wait for more comments: this chat is woken when I add one.",
   guideLoop:
-    "7. Then call wait_for_activity with the latest seq you read, and answer each new event the same way. Keep going until I tell you to stop. If MD Builder disconnects, keep calling it: MD Builder reconnects on its own after a page reload. If it says MD Builder reloaded, call get_document before anything else.",
+    "8. Then call wait_for_activity with the latest seq you read, and answer each new event the same way. Keep going until I tell you to stop. If MD Builder disconnects, keep calling it: MD Builder reconnects on its own after a page reload. If it says MD Builder reloaded, call get_document before anything else.",
   noDocument: "MD Builder has no document open. Ask the user to open one.",
   reloaded:
     "MD Builder reloaded, so thread ids and seq changed. Call get_document before anything else.",
@@ -49,7 +50,7 @@ export const MD_BUILDER_AGENT_COPY = {
     unknown_thread: "There is no thread with that id. Call get_document for the current threads.",
     thread_resolved: "That thread was already resolved.",
     new_activity:
-      "The user added to that thread after the seq you read. Call get_document, read their latest note, then decide again.",
+      "The user added to that thread or edited its quoted text after the seq you read. Call get_document, read the thread and its text again, then decide.",
     not_found: "That text is not in the document. Call get_document and copy the text exactly.",
     ambiguous: "That text appears more than once. Include more surrounding text so it matches once.",
     overlaps_thread:
@@ -70,6 +71,8 @@ export const MD_BUILDER_AGENT_COPY = {
     image_too_large: "The image is over 10 MB. Use a smaller copy.",
     bridge_outdated:
       "This @rawgrid/client-mcp is too old to read images. Ask the user to run /mcp and reconnect rawgrid, or start a new session.",
+    user_editing:
+      "The user is editing that text right now, and their version stays. Call get_document to read what they wrote, then decide whether your change is still needed.",
     not_connected: "MD Builder is not connected to this session.",
   },
 } as const;

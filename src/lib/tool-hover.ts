@@ -13,3 +13,8 @@ export const FONT_COMMANDS = {
 } as const;
 
 export const SAVE_COMMAND = "tool:save";
+
+export const HISTORY_COMMANDS = {
+  undo: "tool:undo",
+  redo: "tool:redo",
+} as const;

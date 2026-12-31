@@ -7,24 +7,25 @@ import {
 } from "@/tools/md-builder/lib/critic-markup";
 import {
   addedNoteKeys,
+  addPendingOp,
   agentNote,
   applyAgentCall,
   applyUserOp,
   authorOf,
   attentionFrom,
+  clashesWithTyping,
   documentSnapshot,
   imageRequestFrom,
   eventForAgent,
   emptyLog,
-  firstBlockRange,
   mapPendingThroughChange,
-  noteForDisplay,
   noteKeyFor,
   parseThreadKey,
   publishUserChanges,
   rebasePending,
   reopenRange,
   splitNoteTime,
+  stripAuthor,
   threadNoteKeys,
   trimQuote,
   unansweredThreadSeqs,
@@ -36,6 +37,7 @@ import {
   type ReviewDocument,
   type UserOp,
 } from "@/tools/md-builder/lib/live-sync";
+import { firstBlockRange } from "@/tools/md-builder/lib/source-change";
 
 function docFrom(markdown: string, name = "plan.md"): ReviewDocument {
   const parsed = parseCriticMarkup(markdown);
@@ -85,8 +87,8 @@ describe("thread keys and authors", () => {
     expect(authorOf("Agent:sure")).toBe("agent");
     expect(authorOf("why?")).toBe("user");
     expect(agentNote("agent: done")).toBe("agent: done");
-    expect(noteForDisplay("agent: done")).toBe("Agent: done");
-    expect(noteForDisplay("why agent: x?")).toBe("why agent: x?");
+    expect(stripAuthor("agent: done")).toBe("done");
+    expect(stripAuthor("why agent: x?")).toBe("why agent: x?");
   });
 });
 
@@ -459,8 +461,17 @@ function randomUserOp(random: () => number, view: ReviewDocument): UserOp | null
   return { kind: "delete-note", threadId: thread.id, noteIndex: thread.notes.length - 1 };
 }
 
+const TYPED = ["x", " word", "\n", "\n\n", "**", "- ", ""];
+
+function randomTyping(random: () => number, view: ReviewDocument): UserOp {
+  const start = Math.floor(random() * (view.source.length + 1));
+  const removed = random() < 0.4 ? Math.floor(random() * 8) : 0;
+  const before = view.source.slice(start, start + removed);
+  return { kind: "edit-text", start, before, after: TYPED[Math.floor(random() * TYPED.length)], anchors: [] };
+}
+
 describe("interleaving fuzz", () => {
-  it("always produces a document that round-trips with unique thread ids", () => {
+  it("never loses typing and always round-trips with unique thread ids", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const random = makeRandom(seed);
       let published = docFrom(WORDS.join(" ") + "\n\n" + WORDS.slice().reverse().join(" "));
@@ -468,32 +479,37 @@ describe("interleaving fuzz", () => {
       let pending: UserOp[] = [];
       let view = published;
 
+      const publish = () => {
+        log = publishUserChanges(published, view, log, pending);
+        published = view;
+        pending = [];
+      };
+
       for (let step = 0; step < 40; step++) {
         if (random() < 0.5) {
-          const op = randomUserOp(random, view);
+          const op = random() < 0.5 ? randomTyping(random, view) : randomUserOp(random, view);
           const next = op ? applyUserOp(view, op) : null;
           if (op && next) {
-            pending = [...pending, op];
+            pending = addPendingOp(pending, op, next);
             view = next;
           }
         } else if (random() < 0.8) {
           const outcome = applyAgentCall(published, log, randomCall(random, published, log));
-          if (outcome.ok) {
+          if (outcome.ok && outcome.change && clashesWithTyping(pending, outcome.change)) publish();
+          else if (outcome.ok) {
             published = outcome.published;
             log = outcome.log;
             if (outcome.change) {
               pending = mapPendingThroughChange(pending, outcome.change).pending;
             }
             const rebased = rebasePending(published, pending);
+            expect(rebased.dropped.filter(({ op }) => op.kind === "edit-text")).toEqual([]);
             pending = rebased.pending;
             view = rebased.view;
           }
-        } else {
-          log = publishUserChanges(published, view, log);
-          published = view;
-          pending = [];
-        }
+        } else publish();
 
+        expect(rebasePending(published, pending).view.source).toBe(view.source);
         const reparsed = parseCriticMarkup(markdownOf(view));
         expect(reparsed.source).toBe(view.source);
         expect(reparsed.comments.map((comment) => comment.notes)).toEqual(
@@ -502,6 +518,39 @@ describe("interleaving fuzz", () => {
         expect(new Set(view.comments.map((comment) => comment.id)).size).toBe(view.comments.length);
       }
     }
+  });
+});
+
+describe("typing next to an agent", () => {
+  function typed(source: string, start: number, before: string, after: string): UserOp {
+    expect(source.slice(start, start + before.length)).toBe(before);
+    return { kind: "edit-text", start, before, after, anchors: [] };
+  }
+
+  it("joins touching keystrokes into one edit and drops one that is typed and deleted", () => {
+    const doc = docFrom("one two");
+    const first = typed("one two", 3, "", "a");
+    const second = typed("onea two", 4, "", "b");
+    const pending = addPendingOp(addPendingOp([], first, doc), second, doc);
+    expect(pending).toEqual([typed("one two", 3, "", "ab")]);
+    expect(addPendingOp(pending, typed("oneab two", 3, "ab", ""), doc)).toEqual([]);
+  });
+
+  it("clashes only where the agent changes the words being typed", () => {
+    const pending = [typed("one two three", 4, "two", "2")];
+    expect(clashesWithTyping(pending, { from: 5, to: 6, insertLength: 4 })).toBe(true);
+    expect(clashesWithTyping(pending, { from: 8, to: 13, insertLength: 1 })).toBe(false);
+  });
+
+  it("tells the agent which lines changed", () => {
+    const before = docFrom("# Plan\n\nWait one second.\n\nDone.");
+    const op = typed(before.source, 13, "one", "two");
+    const after = applyUserOp(before, op);
+    if (!after) throw new Error("edit did not apply");
+    const log = publishUserChanges(before, after, emptyLog(), [op]);
+    expect(log.events.map(({ type, quote, note }) => ({ type, quote, note }))).toEqual([
+      { type: "edit-text", quote: "Wait one second.", note: "Wait two second." },
+    ]);
   });
 });
 

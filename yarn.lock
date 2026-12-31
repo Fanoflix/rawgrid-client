@@ -1151,6 +1151,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@lezer/markdown@npm:^1.8.3":
+  version: 1.8.3
+  resolution: "@lezer/markdown@npm:1.8.3"
+  dependencies:
+    "@lezer/common": "npm:^1.5.0"
+    "@lezer/highlight": "npm:^1.0.0"
+  checksum: 10c0/6a4ebee190ba17a16bdf435069e9bcbb3b7f4be2229419614f7448f0de98571963e68b55be0d1af0c0b50e3f139682690843ea917055c4c51d07fb4bad83f306
+  languageName: node
+  linkType: hard
+
 "@marijn/find-cluster-break@npm:^1.0.0":
   version: 1.0.4
   resolution: "@marijn/find-cluster-break@npm:1.0.4"
@@ -5177,6 +5187,7 @@ __metadata:
     "@lezer/common": "npm:^1.5.2"
     "@lezer/highlight": "npm:^1.2.3"
     "@lezer/json": "npm:^1.0.3"
+    "@lezer/markdown": "npm:^1.8.3"
     "@tailwindcss/vite": "npm:^4.1.17"
     "@types/node": "npm:^24.10.1"
     "@types/react": "npm:^19.2.5"

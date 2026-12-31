@@ -6,6 +6,34 @@ import {
   hasSourceChanges,
   sourceDiff,
 } from "@/tools/md-builder/lib/source-diff";
+import type { TextEdit } from "@/tools/md-builder/lib/text-edit";
+import {
+  mapPositionThroughEdit,
+  mapRangeThroughEdit,
+} from "@/tools/md-builder/lib/text-edit";
+
+function carryDiff(diff: SourceDiff | null, edit: TextEdit): SourceDiff | null {
+  if (!diff) return null;
+  const carried = {
+    insertions: diff.insertions
+      .map((insertion) => mapRangeThroughEdit(insertion, edit))
+      .filter((insertion) => insertion.end > insertion.start),
+    removals: diff.removals.map((removal) => ({
+      ...removal,
+      at: mapPositionThroughEdit(removal.at, edit),
+    })),
+  };
+  return hasSourceChanges(carried) ? carried : null;
+}
+
+function carryBase(base: string | null, edit: TextEdit) {
+  if (base === null || !edit.before) return base;
+  const at = base.indexOf(edit.before);
+  const isUnique = at >= 0 && base.indexOf(edit.before, at + 1) < 0;
+  return isUnique
+    ? base.slice(0, at) + edit.after + base.slice(at + edit.before.length)
+    : base;
+}
 
 function isPageVisible() {
   return document.visibilityState === "visible";
@@ -58,6 +86,13 @@ export function useSourceDiff() {
     [startPendingFlash]
   );
 
+  const carryTextEdit = useCallback((edit: TextEdit) => {
+    turnBaseRef.current = carryBase(turnBaseRef.current, edit);
+    flashBaseRef.current = carryBase(flashBaseRef.current, edit);
+    setLastDiff((current) => carryDiff(current, edit));
+    setFlashDiff((current) => carryDiff(current, edit));
+  }, []);
+
   const endTurn = useCallback(() => {
     turnBaseRef.current = null;
   }, []);
@@ -108,6 +143,7 @@ export function useSourceDiff() {
     isShowingLastDiff: isShowingLastDiff && lastDiff !== null,
     recordChange,
     recordReload,
+    carryTextEdit,
     endTurn,
     resetDiffs,
     toggleLastDiff,

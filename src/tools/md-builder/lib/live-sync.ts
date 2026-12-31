@@ -7,12 +7,30 @@ import {
   sortComments,
 } from "@/tools/md-builder/lib/critic-markup";
 import { MD_BUILDER_CONFIG } from "@/tools/md-builder/lib/constants";
+import {
+  firstBlockRange,
+  mapPosition,
+  touchesChange,
+  type SourceChange,
+} from "@/tools/md-builder/lib/source-change";
+import { changedPassages } from "@/tools/md-builder/lib/source-diff";
+import {
+  anchorsWithin,
+  applyTextEdit,
+  editChange,
+  mapChangeThroughEdit,
+  mapEditThroughChange,
+  mergeTextEdits,
+  type TextEdit,
+} from "@/tools/md-builder/lib/text-edit";
 
 export interface ReviewDocument {
   name: string;
   source: string;
   comments: ReviewComment[];
   nextId: number;
+  isOpen?: boolean;
+  lineEnding?: string;
 }
 
 export type NoteAuthor = "user" | "agent";
@@ -23,7 +41,8 @@ export type UserOp =
   | { kind: "edit-note"; threadId: number; noteIndex: number; note: string }
   | { kind: "delete-note"; threadId: number; noteIndex: number }
   | { kind: "resolve"; threadId: number }
-  | { kind: "restore"; id: number; start: number; end: number; notes: string[] };
+  | { kind: "restore"; id: number; start: number; end: number; notes: string[] }
+  | ({ kind: "edit-text" } & TextEdit);
 
 export type AgentCall =
   | { tool: "reply"; threadId: string; text: string }
@@ -57,6 +76,7 @@ export type RejectionReason =
   | "outside_project"
   | "image_too_large"
   | "bridge_outdated"
+  | "user_editing"
   | "not_connected";
 
 export type ActivityType =
@@ -76,12 +96,6 @@ export interface ActivityEvent {
   threadId: number | null;
   quote: string;
   note: string;
-}
-
-export interface SourceChange {
-  from: number;
-  to: number;
-  insertLength: number;
 }
 
 export interface LiveLog {
@@ -133,10 +147,6 @@ export function parseThreadKey(key: string) {
 
 export function authorOf(note: string): NoteAuthor {
   return note.trimStart().toLowerCase().startsWith(AGENT_PREFIX) ? "agent" : "user";
-}
-
-export function noteForDisplay(note: string) {
-  return authorOf(note) === "agent" ? MD_BUILDER_COPY.agentNote(stripAuthor(note)) : note;
 }
 
 export function stripAuthor(note: string) {
@@ -191,33 +201,12 @@ function occurrencesOf(source: string, text: string) {
   return positions;
 }
 
-export function mapPosition(position: number, change: SourceChange) {
-  if (position <= change.from) return position;
-  if (position >= change.to) return position + change.insertLength - (change.to - change.from);
-  return null;
-}
-
-function touchesChange(start: number, end: number, change: SourceChange) {
-  if (start === end) return start > change.from && start < change.to;
-  return start < change.to && end > change.from;
-}
-
 function shiftComments(comments: ReviewComment[], change: SourceChange) {
   return comments.map((comment) => ({
     ...comment,
     start: mapPosition(comment.start, change) ?? comment.start,
     end: mapPosition(comment.end, change) ?? comment.end,
   }));
-}
-
-const BLANK_LINE_PATTERN = /\n[ \t]*\n/;
-
-export function firstBlockRange(text: string) {
-  const start = text.length - text.trimStart().length;
-  const rest = text.slice(start);
-  const blankLine = BLANK_LINE_PATTERN.exec(rest);
-  const block = blankLine ? rest.slice(0, blankLine.index) : rest;
-  return { start, end: start + block.trimEnd().length };
 }
 
 function anchorThreadToFirstBlock(
@@ -418,6 +407,7 @@ export function applyAgentCall(
 }
 
 export function applyUserOp(doc: ReviewDocument, op: UserOp): ReviewDocument | null {
+  if (op.kind === "edit-text") return applyTextEdit(doc, op);
   if (op.kind === "restore") {
     if (op.start < 0 || op.end > doc.source.length || op.start > op.end || !op.notes.length) return null;
     if (overlapsComment(doc.comments, op.start, op.end)) return null;
@@ -478,37 +468,88 @@ export function applyUserOp(doc: ReviewDocument, op: UserOp): ReviewDocument | n
 function textOf(op: UserOp) {
   if (op.kind === "restore") return op.notes.join("\n");
   if (op.kind === "delete-note" || op.kind === "resolve") return "";
+  if (op.kind === "edit-text") return op.after;
   return op.note;
 }
 
 function droppedReason(op: UserOp, doc: ReviewDocument) {
+  if (op.kind === "edit-text") return MD_BUILDER_COPY.fragments.droppedReasons.editedTextChanged;
   if (op.kind !== "comment" && op.kind !== "restore") return MD_BUILDER_COPY.fragments.droppedReasons.threadGone;
   return overlapsComment(doc.comments, op.start, op.end) ? MD_BUILDER_COPY.fragments.droppedReasons.overlaps : MD_BUILDER_COPY.fragments.droppedReasons.textChanged;
+}
+
+function editThroughChanges(edit: UserOp & TextEdit, changes: SourceChange[]) {
+  let moved: (UserOp & TextEdit) | null = edit;
+  const changesAfterEdit: SourceChange[] = [];
+  for (const change of changes) {
+    const next: (UserOp & TextEdit) | null = moved && mapEditThroughChange(moved, change);
+    if (!moved || !next) return null;
+    changesAfterEdit.push(mapChangeThroughEdit(change, moved));
+    moved = next;
+  }
+  return { op: moved, changes: changesAfterEdit };
+}
+
+function rangeThroughChanges(start: number, end: number, changes: SourceChange[]) {
+  let range = { start, end };
+  for (const change of changes) {
+    const nextStart = mapPosition(range.start, change);
+    const nextEnd = mapPosition(range.end, change);
+    if (nextStart === null || nextEnd === null || touchesChange(range.start, range.end, change)) return null;
+    range = { start: nextStart, end: nextEnd };
+  }
+  return range;
 }
 
 export function mapPendingThroughChange(pending: UserOp[], change: SourceChange) {
   const kept: UserOp[] = [];
   const dropped: DroppedOp[] = [];
+  let changes = [change];
   for (const op of pending) {
+    if (op.kind === "edit-text") {
+      const moved = editThroughChanges(op, changes);
+      if (moved) {
+        kept.push(moved.op);
+        changes = moved.changes;
+        continue;
+      }
+      dropped.push({ op, text: textOf(op), reason: MD_BUILDER_COPY.fragments.droppedReasons.editedTextChanged });
+      changes = [editChange({ ...op, before: op.after, after: op.before }), ...changes];
+      continue;
+    }
     if (op.kind !== "comment" && op.kind !== "restore") {
       kept.push(op);
       continue;
     }
-    const start = mapPosition(op.start, change);
-    const end = mapPosition(op.end, change);
-    if (start === null || end === null || touchesChange(op.start, op.end, change)) {
+    const range = rangeThroughChanges(op.start, op.end, changes);
+    if (!range) {
       dropped.push({ op, text: textOf(op), reason: MD_BUILDER_COPY.fragments.droppedReasons.textChanged });
       continue;
     }
-    kept.push({ ...op, start, end });
+    kept.push({ ...op, ...range });
   }
   return { pending: kept, dropped };
 }
 
 function remapThreadId(op: UserOp, idRemap: Map<number, number>): UserOp {
-  if (op.kind === "comment" || op.kind === "restore") return op;
+  if (op.kind === "comment" || op.kind === "restore" || op.kind === "edit-text") return op;
   const threadId = idRemap.get(op.threadId);
   return threadId === undefined ? op : { ...op, threadId };
+}
+
+export function addPendingOp(pending: UserOp[], op: UserOp, view: ReviewDocument): UserOp[] {
+  const last = pending[pending.length - 1];
+  if (op.kind !== "edit-text" || last?.kind !== "edit-text") return [...pending, op];
+  const merged = mergeTextEdits(last, op);
+  if (!merged) return [...pending, op];
+  const earlier = pending.slice(0, -1);
+  if (merged.before === merged.after) return earlier;
+  const anchors = anchorsWithin(view, merged.start, merged.after.length);
+  return [...earlier, { kind: "edit-text", ...merged, anchors }];
+}
+
+export function clashesWithTyping(pending: UserOp[], change: SourceChange) {
+  return mapPendingThroughChange(pending, change).dropped.some(({ op }) => op.kind === "edit-text");
 }
 
 export function rebasePending(published: ReviewDocument, pending: UserOp[]): RebaseResult {
@@ -579,6 +620,23 @@ export function userEventsForSave(
   return events;
 }
 
+function textEditEvents(before: string, after: string): Omit<ActivityEvent, "seq">[] {
+  return changedPassages(before, after).map((passage) => ({
+    actor: "user",
+    type: "edit-text",
+    threadId: null,
+    quote: passage.before,
+    note: passage.after,
+  }));
+}
+
+function threadsWithNewQuote(before: ReviewDocument, after: ReviewDocument) {
+  const quotesBefore = new Map(before.comments.map((comment) => [comment.id, quoteOf(before, comment)]));
+  return after.comments
+    .filter((comment) => quotesBefore.has(comment.id) && quotesBefore.get(comment.id) !== quoteOf(after, comment))
+    .map((comment) => comment.id);
+}
+
 export function publishUserChanges(
   published: ReviewDocument,
   view: ReviewDocument,
@@ -588,8 +646,16 @@ export function publishUserChanges(
   const resolvedThreadIds = new Set(
     pending.flatMap((op) => (op.kind === "resolve" ? [op.threadId] : []))
   );
-  const recorded = recordEvents(log, userEventsForSave(published, view, resolvedThreadIds));
-  return { ...recorded, resolvedIds: [...recorded.resolvedIds, ...resolvedThreadIds] };
+  const recorded = recordEvents(log, [
+    ...textEditEvents(published.source, view.source),
+    ...userEventsForSave(published, view, resolvedThreadIds),
+  ]);
+  const editedThreads = threadsWithNewQuote(published, view).map((id) => [id, recorded.seq]);
+  return {
+    ...recorded,
+    userActivity: { ...recorded.userActivity, ...Object.fromEntries(editedThreads) },
+    resolvedIds: [...recorded.resolvedIds, ...resolvedThreadIds],
+  };
 }
 
 export function reopenRange(doc: ReviewDocument, quote: string) {
@@ -605,12 +671,29 @@ export function userEventsSince(log: LiveLog, seq: number) {
   return log.events.filter((event) => event.actor === "user" && event.seq > seq);
 }
 
+export function needsAgent(event: ActivityEvent) {
+  return event.actor === "user" && event.type !== "edit-text";
+}
+
 function threadSignature(source: string, comment: ReviewComment) {
   return `${source.slice(comment.start, comment.end)}\u0000${comment.notes[0] ?? ""}`;
 }
 
 export function noteKeyFor(source: string, comment: ReviewComment, noteIndex: number) {
   return `${threadSignature(source, comment)}\u0000${noteIndex}`;
+}
+
+export function carryNoteKeys(keys: string[], before: ReviewDocument, after: ReviewDocument) {
+  const threadsAfter = new Map(after.comments.map((comment) => [comment.id, comment]));
+  const renamed = new Map<string, string>();
+  for (const comment of before.comments) {
+    const moved = threadsAfter.get(comment.id);
+    if (!moved) continue;
+    comment.notes.forEach((_, index) =>
+      renamed.set(noteKeyFor(before.source, comment, index), noteKeyFor(after.source, moved, index))
+    );
+  }
+  return keys.map((key) => renamed.get(key) ?? key);
 }
 
 export function threadNoteKeys(source: string, comment: ReviewComment) {
@@ -736,12 +819,13 @@ export function trimQuote(quote: string, edge = MD_BUILDER_CONFIG.eventQuoteEdge
 }
 
 export function eventForAgent(event: ActivityEvent) {
+  const note = stripAuthor(splitNoteTime(event.note).text);
   return {
     seq: event.seq,
     type: event.type,
     threadId: event.threadId === null ? null : threadKey(event.threadId),
     quote: trimQuote(event.quote),
     quoteLength: event.quote.length,
-    note: stripAuthor(splitNoteTime(event.note).text),
+    note: event.type === "edit-text" ? trimQuote(event.note) : note,
   };
 }

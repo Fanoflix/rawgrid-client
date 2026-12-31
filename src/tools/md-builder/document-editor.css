@@ -1,0 +1,335 @@
+@property --md-gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --md-indent {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.md-doc.md-editor {
+  --md-gap: 0.6em;
+  --md-indent: 1.5em;
+  cursor: text;
+}
+
+.md-doc.md-editor .cm-editor,
+.md-doc.md-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.md-doc.md-editor .cm-scroller {
+  overflow: visible;
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.md-doc.md-editor .cm-content {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  caret-color: var(--doc-text);
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: break-spaces;
+}
+
+.md-doc.md-editor .cm-line {
+  position: relative;
+  padding: 0;
+}
+
+.md-doc.md-editor .cm-placeholder {
+  color: var(--doc-muted);
+}
+
+.md-doc.md-editor .md-touching {
+  padding-top: var(--md-gap);
+}
+
+.md-doc.md-editor .md-gap {
+  height: var(--md-gap);
+  overflow: hidden;
+  font-size: 0.1px;
+  line-height: 0;
+}
+
+.md-doc.md-editor .md-gap-tight {
+  height: calc(var(--md-gap) / 2);
+}
+
+.md-doc.md-editor .md-collapsed {
+  height: 0;
+}
+
+.md-doc.md-editor .md-heading {
+  padding-top: calc(1.4em - var(--md-gap));
+  line-height: 1.25;
+}
+
+.md-doc.md-editor .md-heading.md-touching {
+  padding-top: 1.4em;
+}
+
+.md-doc.md-editor .cm-line.md-heading:first-child {
+  padding-top: 0;
+}
+
+.md-doc.md-editor .md-h1 {
+  padding-bottom: 0.2em;
+  font-size: 1.7em;
+}
+
+.md-doc.md-editor .md-h2 {
+  padding-bottom: 0.15em;
+  font-size: 1.35em;
+}
+
+.md-doc.md-editor .md-h3 {
+  font-size: 1.15em;
+}
+
+.md-doc.md-editor :is(.md-h1, .md-h2)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 0 solid var(--doc-border);
+  pointer-events: none;
+}
+
+.md-doc.md-editor .md-item {
+  padding-block: 0.1em;
+  padding-left: calc(var(--md-lists, 0) * var(--md-indent));
+}
+
+.md-doc.md-editor .md-item.md-heading {
+  padding-left: calc(var(--md-lists, 0) * var(--md-indent));
+}
+
+.md-doc.md-editor .md-marker {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 6em;
+  margin-left: -6em;
+  padding-right: 0.45em;
+  color: var(--doc-muted);
+  text-align: right;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.md-doc.md-editor .md-check input {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+  vertical-align: -0.12em;
+}
+
+.md-doc.md-editor .md-quote {
+  --md-quote-bar: calc(var(--doc-quote-width) + 0.9em);
+  margin-left: calc(var(--md-outer-lists, 0) * var(--md-indent));
+  padding-left: calc(var(--md-quotes) * var(--md-quote-bar));
+  background-color: var(--doc-quote-fill);
+  background-image: linear-gradient(
+    to right,
+    var(--doc-quote) var(--doc-quote-width),
+    transparent var(--doc-quote-width)
+  );
+  background-repeat: repeat-x;
+  background-size: var(--md-quote-bar) 100%;
+  background-clip: border-box;
+}
+
+.md-doc.md-editor .md-quote:not(.md-quote-nested) {
+  background-repeat: no-repeat;
+}
+
+.md-doc.md-editor .md-quote-nested {
+  background-image:
+    linear-gradient(to right, var(--doc-quote) var(--doc-quote-width), transparent 0),
+    linear-gradient(to right, var(--doc-quote) var(--doc-quote-width), transparent 0);
+  background-repeat: no-repeat;
+  background-position: 0 0, var(--md-quote-bar) 0;
+}
+
+.md-doc.md-editor .md-quote.md-item {
+  padding-left: calc(
+    var(--md-quotes) * var(--md-quote-bar) + var(--md-lists, 0) * var(--md-indent)
+  );
+}
+
+.md-doc.md-editor .md-code {
+  overflow: auto hidden;
+  padding: 0 0.95em;
+  background-color: var(--doc-fill);
+  color: var(--doc-text);
+  font-family: var(--doc-mono);
+  font-size: 0.86em;
+  font-weight: 400;
+  line-height: 1.6;
+  scrollbar-width: none;
+  text-align: left;
+  white-space: pre;
+  tab-size: 4;
+}
+
+.md-doc.md-editor .md-code::before {
+  content: "";
+  display: block;
+  width: calc(var(--md-code-columns, 0) * 1ch + 1ch);
+  height: 0;
+}
+
+.md-doc.md-editor .md-code.md-item {
+  margin-left: calc(var(--md-lists) * var(--md-indent) / 0.86);
+  padding-left: 0.95em;
+}
+
+.md-doc.md-editor .md-code-first {
+  border-radius: var(--doc-radius) var(--doc-radius) 0 0;
+}
+
+.md-doc.md-editor .md-code-last {
+  border-radius: 0 0 var(--doc-radius) var(--doc-radius);
+}
+
+.md-doc.md-editor .md-code-first.md-code-last {
+  border-radius: var(--doc-radius);
+}
+
+.md-doc.md-editor .md-code-padded-top {
+  padding-top: 0.8em;
+}
+
+.md-doc.md-editor .md-code-padded-bottom {
+  padding-bottom: 0.8em;
+}
+
+.md-doc.md-editor .md-fence {
+  min-height: 1.75em;
+  color: var(--doc-muted);
+}
+
+.md-doc.md-editor .md-fence-end {
+  height: 0.8em;
+  line-height: 0.8em;
+}
+
+.md-doc.md-editor .md-language {
+  opacity: 0.75;
+}
+
+.md-doc.md-editor .md-raw {
+  color: var(--doc-muted);
+  font-family: var(--doc-mono);
+  font-size: 0.86em;
+}
+
+.md-doc.md-editor .md-muted {
+  color: var(--doc-muted);
+}
+
+.md-doc.md-editor .md-syntax {
+  color: color-mix(in oklab, var(--doc-muted) 80%, transparent);
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+}
+
+.md-doc.md-editor .md-rule {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  background-color: var(--doc-border);
+  vertical-align: middle;
+}
+
+.md-doc.md-editor .md-table {
+  display: block;
+  overflow-x: auto;
+  padding-block: 0.2em;
+  border-collapse: collapse;
+  border-spacing: 0;
+  cursor: text;
+}
+
+.md-doc.md-editor .md-table > :not(tr),
+.md-doc.md-editor .md-table tr > :not(th, td) {
+  display: none;
+}
+
+.md-doc.md-editor :is(th, td) {
+  min-width: 3.5em;
+  max-width: 36em;
+  height: calc(1lh + 0.6em);
+  text-align: left;
+}
+
+.md-doc.md-editor .md-image {
+  cursor: default;
+}
+
+.md-doc.md-editor a {
+  cursor: text;
+}
+
+.md-doc.md-editor .md-open-link {
+  display: inline-flex;
+  margin-inline: 0.15em;
+  color: var(--doc-link);
+  cursor: pointer;
+  vertical-align: -0.2em;
+}
+
+.md-doc.md-editor .md-open-link .lucide {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.md-doc.md-editor .md-hl {
+  cursor: text;
+}
+
+.md-doc .md-find {
+  background-color: color-mix(in oklab, oklch(0.8 0.16 90) 38%, transparent);
+}
+
+.md-doc .md-find-current {
+  background-color: oklch(0.8 0.16 75);
+  color: #18181b;
+}
+
+.md-doc.md-editor[data-diff-show] .md-gap:has(.md-diff-del) {
+  height: auto;
+  overflow: visible;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.md-doc[data-diff-show] .cm-line:not(.md-table):has(.md-diff-ins, .md-diff-del),
+.md-doc[data-diff-show] tr:has(.md-diff-ins, .md-diff-del) {
+  background-color: var(--md-diff-area-color);
+}
+
+.md-doc[data-diff-flash] .cm-line:not(.md-table):has(.md-diff-new, .md-diff-cut),
+.md-doc[data-diff-flash] tr:has(.md-diff-new, .md-diff-cut) {
+  --md-diff-area-fill: color-mix(
+    in oklab,
+    var(--md-diff-area-color) calc(var(--md-diff-strength) * 100%),
+    transparent
+  );
+  background-color: var(--md-diff-area-fill);
+  animation: md-diff-flash var(--md-diff-flash-duration, 5s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-doc[data-diff-flash] .cm-line:has(.md-diff-new, .md-diff-cut),
+  .md-doc[data-diff-flash] tr:has(.md-diff-new, .md-diff-cut) {
+    animation-name: md-diff-flash-still;
+  }
+}

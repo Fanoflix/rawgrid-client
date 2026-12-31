@@ -7,12 +7,14 @@ export interface MdBuilderConfig {
   maxFontSize: number;
   diskPollMs: number;
   excerptLength: number;
+  outlineMinWidth: number;
   focusScrollMs: number;
   blinkMs: number;
   diffFlashMs: number;
   copiedFeedbackMs: number;
   liveScanMs: number;
   agentAwayMs: number;
+  typingPauseMs: number;
   eventQuoteEdge: number;
   waitDefaultSeconds: number;
   waitMaxSeconds: number;
@@ -24,12 +26,14 @@ export const MD_BUILDER_CONFIG: MdBuilderConfig = {
   maxFontSize: 20,
   diskPollMs: 2000,
   excerptLength: 160,
+  outlineMinWidth: 896,
   focusScrollMs: 250,
   blinkMs: 900,
   diffFlashMs: 5000,
   copiedFeedbackMs: 1000,
   liveScanMs: 4000,
   agentAwayMs: 120_000,
+  typingPauseMs: 1000,
   eventQuoteEdge: 300,
   waitDefaultSeconds: 50,
   waitMaxSeconds: 50,
@@ -59,6 +63,10 @@ export const MD_BUILDER_COMMANDS = {
   paste: "md-builder:paste",
   copy: "md-builder:copy",
   lastDiff: "md-builder:last-diff",
+  undo: "md-builder:undo",
+  redo: "md-builder:redo",
+  outline: "md-builder:outline",
+  find: "md-builder:find",
 } as const;
 
 export const COMMENT_MOTION = {
@@ -73,6 +81,8 @@ export const COMMENT_SCROLL_DELAY_MS = 195;
 export const PENDING_REPLY_DELAY_S = 0.5;
 
 export const COMMENT_SHORTCUT = { key: "Enter", label: COMMON_COPY.keys.enter } as const;
+export const FIND_SHORTCUT = { key: "f", nextKey: "g", label: COMMON_COPY.keys.find } as const;
+export const UNDO_SHORTCUT = { key: "z", label: COMMON_COPY.keys.undo } as const;
 export const CANCEL_SHORTCUT = { key: "Escape", label: COMMON_COPY.keys.escape } as const;
 
 export const LIVE_TOOL_NAMES = {
@@ -114,7 +124,7 @@ export const LIVE_TOOLS = [
   {
     name: LIVE_TOOL_NAMES.waitForActivity,
     description:
-      "Waits until the user adds, replies to, edits or deletes a comment after sinceSeq, then returns them with the new seq. A quote longer than 600 characters arrives as its first and last 300 joined by …, with quoteLength giving its full length; get_document has the full text. Returns an empty list with timedOut true after timeoutSeconds (at most 50), so call it again. Call it in a loop to keep reviewing, unless get_document's guide tells you to end your turn.",
+      "Waits until the user adds, replies to, edits or deletes a comment after sinceSeq, then returns them with the new seq. The user's own edits to the document (edit-text, with the text before in quote and after in note) come along in the same list but don't end the wait. A quote longer than 600 characters arrives as its first and last 300 joined by …, with quoteLength giving its full length, and so does an edit-text note; get_document has the full text. Returns an empty list with timedOut true after timeoutSeconds (at most 50), so call it again. Call it in a loop to keep reviewing, unless get_document's guide tells you to end your turn.",
     inputSchema: {
       type: "object",
       properties: {
