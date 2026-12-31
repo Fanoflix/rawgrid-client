@@ -10,6 +10,6 @@ export const COMMON_COPY = {
   decreaseFont: "Decrease font size",
   reset: "Reset",
   save: "Save",
-  keys: { control: "Ctrl", command: "⌘", shift: "⇧", enter: "↵", escape: "Esc" },
+  keys: { control: "Ctrl", command: "⌘", shift: "⇧", enter: "↵", escape: "Esc", undo: "Z", find: "F" },
   themeModes: { light: "Light", dark: "Dark" },
 } as const;

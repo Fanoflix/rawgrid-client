@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.9.0
+
+### MD Builder: edit the document
+
+- You can type anywhere in the document. It stays styled as you write, and the Markdown symbols, such as `##` or `**`, only show where your cursor is. Your file only changes where you type.
+- Tables look like tables while you edit them. `Tab` and `⇧Tab` move between cells, `Enter` goes to the cell below, and `Tab` in the last cell adds a row. The `⋯` button on the current cell adds, moves and deletes rows and columns, sets the alignment, and deletes the table. Cells copied from Google Sheets or Excel paste into the table, or become a new one.
+- Lists and quotes continue when you press `Enter` and end when you press it on an empty line. `Tab` and `⇧Tab` change the level of a list item, and numbered lists renumber themselves. Checkboxes can be ticked with a click.
+- Links show only their text until your cursor is in them, and `⌘`-click opens them. Pasting an address over selected text turns it into a link. An image shows below its own line while you edit that line.
+- `⌘B`, `⌘I`, `⌘E` and `⌘⇧X` make text bold, italic, code or struck through (`Ctrl` elsewhere). While you type in the document, `⌘B` no longer collapses the list of tools; anywhere else it still does. `⌘Z` and `⇧⌘Z` undo and redo your edits, never your agent's.
+- In live mode your agent sees what you typed about a second after you stop. If you both change the same words, yours stay, and the agent is told to read them first.
+
+### MD Builder: find your way around
+
+- A list of the document's titles sits on the left, with sub titles indented. It follows you as you scroll, and clicking a title jumps to it. The box at the top searches the titles.
+- `⌘F` (`Ctrl+F` elsewhere) finds text in the whole document and highlights every match. `Enter` goes to the next one and `⇧Enter` to the previous one. It finds words that have bold or a line break in the middle, too.
+
+### MD Builder: comments
+
+- Your messages are in bubbles on the right and your agent's are plain text on the left, so it is clear who said what.
+- Regular text in comments is slightly lighter, so titles and bold text stand out.
+- Every open thread ends with a reply box, which replaces the Reply button.
+- Clicking a comment's text in the document opens its thread and puts your cursor there.
+
+### Fixes
+
+- A file with Windows line endings keeps them when you save.
+- Comments on a document show Markdown the same way the document does.
+
 ## 1.8.1
 
 ### UX

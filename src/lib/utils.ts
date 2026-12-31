@@ -26,8 +26,12 @@ export function hasModKey(event: KeyboardEvent) {
   return IS_MAC ? event.metaKey : event.ctrlKey
 }
 
-const ESCAPE_OWNING_TARGETS =
-  "input, textarea, [contenteditable=true], [role=dialog], [role=alertdialog]"
+const TYPING_TARGETS = "input, textarea, [contenteditable=true]"
+const ESCAPE_OWNING_TARGETS = `${TYPING_TARGETS}, [role=dialog], [role=alertdialog]`
+
+export function isTypingTarget(target: EventTarget | null) {
+  return target instanceof Element && target.closest(TYPING_TARGETS) !== null
+}
 
 export function isPageEscape(event: KeyboardEvent) {
   if (event.key !== "Escape" || event.defaultPrevented) return false

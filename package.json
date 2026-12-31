@@ -1,7 +1,7 @@
 {
   "name": "rawgrid-client",
   "private": true,
-  "version": "1.8.1",
+  "version": "1.9.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -32,6 +32,7 @@
     "@lezer/common": "^1.5.2",
     "@lezer/highlight": "^1.2.3",
     "@lezer/json": "^1.0.3",
+    "@lezer/markdown": "^1.8.3",
     "@tailwindcss/vite": "^4.1.17",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

@@ -9,28 +9,54 @@ function easeOutCubic(progress: number) {
   return 1 - Math.pow(1 - progress, 3);
 }
 
+function topWithin(container: HTMLElement, target: HTMLElement) {
+  return (
+    target.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop
+  );
+}
+
 export function scrollToCenter(
   container: HTMLElement,
-  target: HTMLElement,
+  targetTop: () => number,
   durationMs: number,
   onSettled: () => void
 ) {
-  const containerRect = container.getBoundingClientRect();
-  const targetRect = target.getBoundingClientRect();
-  const targetTop =
-    targetRect.top - containerRect.top + container.scrollTop;
-  const maxScroll = container.scrollHeight - container.clientHeight;
-  const destination = Math.max(
-    0,
-    Math.min(
-      maxScroll,
-      targetTop - container.clientHeight / 2 + targetRect.height / 2
-    )
-  );
+  const centered = () => targetTop() - container.clientHeight / 2;
+  return scrollSmoothly(container, centered, durationMs, onSettled);
+}
+
+const HEADING_SCROLL_MARGIN_PX = 12;
+
+export function scrollToStart(
+  container: HTMLElement,
+  targetTop: () => number,
+  durationMs: number,
+  onSettled: () => void
+) {
+  const destination = () => targetTop() - HEADING_SCROLL_MARGIN_PX;
+  return scrollSmoothly(container, destination, durationMs, onSettled);
+}
+
+export function scrollListTo(list: HTMLElement, item: HTMLElement) {
+  const top = topWithin(list, item);
+  const bottom = top + item.offsetHeight;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+}
+
+function scrollSmoothly(
+  container: HTMLElement,
+  target: () => number,
+  durationMs: number,
+  onSettled: () => void
+) {
+  const destination = () =>
+    Math.max(0, Math.min(container.scrollHeight - container.clientHeight, target()));
   const origin = container.scrollTop;
-  const distance = destination - origin;
-  if (Math.abs(distance) < 1 || durationMs <= 0) {
-    container.scrollTop = destination;
+  if (Math.abs(destination() - origin) < 1 || durationMs <= 0) {
+    container.scrollTop = destination();
     onSettled();
     return () => undefined;
   }
@@ -39,7 +65,7 @@ export function scrollToCenter(
   const startedAt = performance.now();
   function step(now: number) {
     const progress = Math.min(1, (now - startedAt) / durationMs);
-    container.scrollTop = origin + distance * easeOutCubic(progress);
+    container.scrollTop = origin + (destination() - origin) * easeOutCubic(progress);
     if (progress < 1) {
       frame = window.requestAnimationFrame(step);
       return;

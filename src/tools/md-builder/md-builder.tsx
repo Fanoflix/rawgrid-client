@@ -1,28 +1,29 @@
 import type {
-  CSSProperties,
   KeyboardEvent,
   MouseEvent,
   ReactNode,
   RefObject,
 } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { EditorView } from "@codemirror/view";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ArrowUp,
   Check,
-  ChevronLeft,
   ChevronRight,
   Copy,
   Diff,
   Ellipsis,
   FolderOpen,
   Info,
-  MessageSquarePlus,
   Pencil,
   Radio,
+  Redo2,
   RefreshCw,
-  Reply,
   Save,
+  TableOfContents,
   Trash2,
+  Undo2,
   Upload,
   X,
 } from "lucide-react";
@@ -69,6 +70,10 @@ import { MD_BUILDER_COPY } from "@/copy/md-builder";
 import { MD_BUILDER_AGENT_COPY } from "@/copy/md-builder-agent";
 import type { ClientMcpSession } from "@/lib/client-mcp";
 import { cn, MOD_KEY_LABEL } from "@/lib/utils";
+import { CommentMinimap } from "@/tools/md-builder/comment-minimap";
+import "@/tools/md-builder/document-editor.css";
+import { DocumentOutline } from "@/tools/md-builder/document-outline";
+import { DocumentPane } from "@/tools/md-builder/document-pane";
 import { DocumentThemeMenu } from "@/tools/md-builder/document-theme-menu";
 import "@/tools/md-builder/document-themes.css";
 import {
@@ -81,31 +86,23 @@ import {
   PENDING_REPLY_DELAY_S,
   MD_BUILDER_CONFIG,
   PASTED_DOCUMENT_NAME,
+  UNDO_SHORTCUT,
 } from "@/tools/md-builder/lib/constants";
 import type { ReviewComment } from "@/tools/md-builder/lib/critic-markup";
 import { excerptOf } from "@/tools/md-builder/lib/critic-markup";
-import type { DocumentAppearance } from "@/tools/md-builder/lib/document-appearance";
-import type { DroppedOp } from "@/tools/md-builder/lib/live-sync";
+import type { DroppedOp, NoteAuthor } from "@/tools/md-builder/lib/live-sync";
 import {
-  noteForDisplay,
+  authorOf,
   noteKeyFor,
   splitNoteTime,
+  stripAuthor,
 } from "@/tools/md-builder/lib/live-sync";
-import {
-  COMMENT_ID_ATTR,
-  DIFF_CUT_CLASS,
-  DIFF_FLASH_CLASS,
-  DIFF_INSERTED_CLASS,
-  DIFF_REMOVED_CLASS,
-  PENDING_COMMENT_ID,
-  renderMarkdown,
-} from "@/tools/md-builder/lib/render-markdown";
+import { renderMarkdown } from "@/tools/md-builder/lib/render-markdown";
+import type { OutlineEntry } from "@/tools/md-builder/lib/document-outline";
 import type { LiveModeState } from "@/tools/md-builder/lib/use-live-mode";
 import type {
-  CommentComposer,
   IncomingNote,
   ResolvedThreadView,
-  SelectionAnchor,
   SidebarTab,
 } from "@/tools/md-builder/lib/use-md-builder";
 import { useDocumentAppearance } from "@/tools/md-builder/lib/use-document-appearance";
@@ -114,17 +111,13 @@ import {
   formatNoteTime,
   isSubmitShortcut,
   orderSessions,
-  scrollToCenter,
   sessionHostLabel,
   liveButtonLabel,
   sessionLabel,
   shortenHomeFolder,
   timeSince,
 } from "@/tools/md-builder/lib/utils";
-
-const ACTIVE_CLASS = "md-active";
-const HOVERED_CLASS = "md-hovered";
-const BLINK_CLASS = "md-blink";
+import { Quote } from "@/tools/md-builder/quote";
 
 export function MdBuilderTool() {
   const { appearance, changeAppearance } = useDocumentAppearance();
@@ -132,6 +125,10 @@ export function MdBuilderTool() {
     state,
     live,
     documentRef,
+    toolRef,
+    editorRef,
+    viewRef,
+    replyDraftsRef,
     fileInputRef,
     openFile,
     uploadFile,
@@ -149,6 +146,15 @@ export function MdBuilderTool() {
     confirmPending,
     cancelConfirmation,
     beginComment,
+    commitTyping,
+    trackHistory,
+    trackSelection,
+    refuseMarkup,
+    openComment,
+    undoTextEdit,
+    redoTextEdit,
+    toggleOutline,
+    setIsOutlinePopoverOpen,
     cancelComment,
     submitComment,
     addReply,
@@ -165,7 +171,6 @@ export function MdBuilderTool() {
     hoverComment,
     toggleCommentsCollapsed,
     toggleLastDiff,
-    documentScrollTopRef,
     handleDragEnter,
     handleDragOver,
     handleDragLeave,
@@ -185,9 +190,33 @@ export function MdBuilderTool() {
     ? "@max-2xl:sr-only"
     : "@max-xl:sr-only";
 
+  const { theme, scheme, width } = appearance;
+  const layoutKey = [state.documentId, state.fontSize, theme, scheme, width].join(" ");
+
+  const documentPane = (
+    <DocumentPane
+      documentRef={documentRef}
+      editorRef={editorRef}
+      viewRef={viewRef}
+      state={state}
+      appearance={appearance}
+      layoutKey={layoutKey}
+      onType={commitTyping}
+      onSelect={trackSelection}
+      onHistoryChange={trackHistory}
+      onMarkupRefused={refuseMarkup}
+      onOpenComment={openComment}
+      onHoverComment={hoverComment}
+      onBeginComment={beginComment}
+      onSubmitComment={submitComment}
+      onCancelComment={cancelComment}
+    />
+  );
+
   return (
     <div
-      className="relative flex h-full w-full flex-col gap-0 overflow-hidden"
+      ref={toolRef}
+      className="@container/md-builder relative flex h-full w-full flex-col gap-0 overflow-hidden"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -197,6 +226,17 @@ export function MdBuilderTool() {
         data-overflow-tooltip
         className="@container flex h-8 shrink-0 items-center gap-1 border-b border-border px-1"
       >
+        {state.hasDocument && (
+          <OutlineButton
+            entries={state.outline}
+            documentRef={documentRef}
+            editorRef={editorRef}
+            isPanelOpen={state.isOutlineOpen}
+            isPopoverOpen={state.isOutlinePopoverOpen}
+            onToggle={toggleOutline}
+            onClosePopover={() => setIsOutlinePopoverOpen(false)}
+          />
+        )}
         {state.hasDocument && (
           <span className="flex min-w-0 items-center gap-1 font-mono text-10 text-muted-foreground">
             <Hint
@@ -389,6 +429,37 @@ export function MdBuilderTool() {
               <Ellipsis />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
+              {state.hasDocument && (
+                <>
+                  <DropdownMenuItem
+                    disabled={!state.canUndo}
+                    onClick={undoTextEdit}
+                  >
+                    <Undo2 />
+                    {MD_BUILDER_COPY.textEdit.undo}
+                    <Kbd
+                      className="ml-auto"
+                      keys={[MOD_KEY_LABEL, UNDO_SHORTCUT.label]}
+                    />
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!state.canRedo}
+                    onClick={redoTextEdit}
+                  >
+                    <Redo2 />
+                    {MD_BUILDER_COPY.textEdit.redo}
+                    <Kbd
+                      className="ml-auto"
+                      keys={[
+                        COMMON_COPY.keys.shift,
+                        MOD_KEY_LABEL,
+                        UNDO_SHORTCUT.label,
+                      ]}
+                    />
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               {state.hasHandle && (
                 <>
                   <DropdownMenuItem onClick={refresh}>
@@ -463,100 +534,69 @@ export function MdBuilderTool() {
       )}
 
       <div className="relative min-h-0 flex-1">
-        {state.view === "paste" ? (
-          <PasteView onLoad={loadPastedText} onCancel={cancelPaste} />
-        ) : state.hasDocument ? (
-          state.isCommentsCollapsed ? (
-            <div className="flex h-full w-full">
-              <div className="min-w-0 flex-1">
-                <DocumentPane
+        {state.hasDocument ? (
+          <div className="flex h-full w-full">
+            {state.isOutlineOpen && state.outline.length > 0 && (
+              <aside className="hidden w-52 shrink-0 flex-col border-r border-border @min-[896px]/md-builder:flex">
+                <DocumentOutline
+                  entries={state.outline}
                   documentRef={documentRef}
-                  html={state.html}
-                  appearance={appearance}
-                  fontSize={state.fontSize}
-                  activeCommentId={state.activeCommentId}
-                  selectionAnchor={state.pendingSelection?.anchor ?? null}
-                  composer={state.composer}
-                  hoveredCommentId={state.hoveredCommentId}
-                  focusTick={state.focusTick}
-                  scrollTopRef={documentScrollTopRef}
-                  hideScrollbar
-                  isFlashingDiff={state.isFlashingDiff}
-                  diffFlashId={state.diffFlashId}
-                  isShowingLastDiff={state.isShowingLastDiff}
-                  onFocusComment={focusComment}
-                  onHoverComment={hoverComment}
-                  onBeginComment={beginComment}
-                  onSubmitComment={submitComment}
-                  onCancelComment={cancelComment}
+                  editorRef={editorRef}
                 />
-              </div>
+              </aside>
+            )}
+            <ResizablePanelGroup
+              direction="horizontal"
+              className="h-full min-w-0 flex-1"
+            >
+              <ResizablePanel id="document" defaultSize="66%" minSize="30%">
+                {documentPane}
+              </ResizablePanel>
+              {!state.isCommentsCollapsed && (
+                <>
+                  <ResizableHandle />
+                  <ResizablePanel id="comments" defaultSize="34%" minSize="18%">
+                <CommentsPane
+                      source={state.source}
+                      comments={state.comments}
+                      activeCommentId={state.activeCommentId}
+                      newNoteKeys={state.newNoteKeys}
+                      newThreadCount={state.newThreadIds.length}
+                      hoveredCommentId={state.hoveredCommentId}
+                      pendingAgentReplies={state.pendingAgentReplies}
+                      tab={state.sidebarTab}
+                      resolvedThreads={state.resolvedThreads}
+                      incomingNote={state.incomingNote}
+                      onTabChange={setSidebarTab}
+                      onResolve={resolveThread}
+                      onReopen={reopenThread}
+                      onMarkRead={markNoteRead}
+                      onNextNew={focusNextNew}
+                      onFocusComment={focusComment}
+                      onHoverComment={hoverComment}
+                      replyDraftsRef={replyDraftsRef}
+                      onReply={addReply}
+                      onEdit={editNote}
+                      onDelete={deleteNote}
+                      onCollapse={toggleCommentsCollapsed}
+                    />
+                  </ResizablePanel>
+                </>
+              )}
+            </ResizablePanelGroup>
+            {state.isCommentsCollapsed && (
               <CommentMinimap
                 documentRef={documentRef}
-                html={state.html}
-                fontSize={state.fontSize}
+                editorRef={editorRef}
+                layoutKey={layoutKey}
                 comments={state.comments}
                 activeCommentId={state.activeCommentId}
                 newThreadIds={state.newThreadIds}
                 onFocusComment={focusComment}
                 onExpand={toggleCommentsCollapsed}
               />
-            </div>
-          ) : (
-            <ResizablePanelGroup
-              direction="horizontal"
-              className="h-full w-full"
-            >
-              <ResizablePanel defaultSize="66%" minSize="30%">
-                <DocumentPane
-                  documentRef={documentRef}
-                  html={state.html}
-                  appearance={appearance}
-                  fontSize={state.fontSize}
-                  activeCommentId={state.activeCommentId}
-                  selectionAnchor={state.pendingSelection?.anchor ?? null}
-                  composer={state.composer}
-                  hoveredCommentId={state.hoveredCommentId}
-                  focusTick={state.focusTick}
-                  scrollTopRef={documentScrollTopRef}
-                  isFlashingDiff={state.isFlashingDiff}
-                  diffFlashId={state.diffFlashId}
-                  isShowingLastDiff={state.isShowingLastDiff}
-                  onFocusComment={focusComment}
-                  onHoverComment={hoverComment}
-                  onBeginComment={beginComment}
-                  onSubmitComment={submitComment}
-                  onCancelComment={cancelComment}
-                />
-              </ResizablePanel>
-              <ResizableHandle />
-              <ResizablePanel defaultSize="34%" minSize="18%">
-                <CommentsPane
-                  source={state.source}
-                  comments={state.comments}
-                  activeCommentId={state.activeCommentId}
-                  newNoteKeys={state.newNoteKeys}
-                  newThreadCount={state.newThreadIds.length}
-                  hoveredCommentId={state.hoveredCommentId}
-                  pendingAgentReplies={state.pendingAgentReplies}
-                  tab={state.sidebarTab}
-                  resolvedThreads={state.resolvedThreads}
-                  incomingNote={state.incomingNote}
-                  onTabChange={setSidebarTab}
-                  onResolve={resolveThread}
-                  onReopen={reopenThread}
-                  onMarkRead={markNoteRead}
-                  onNextNew={focusNextNew}
-                  onFocusComment={focusComment}
-                  onHoverComment={hoverComment}
-                  onReply={addReply}
-                  onEdit={editNote}
-                  onDelete={deleteNote}
-                  onCollapse={toggleCommentsCollapsed}
-                />
-              </ResizablePanel>
-            </ResizablePanelGroup>
-          )
+            )}
+          </div>
         ) : (
           <EmptyState
             isReady={state.isReady}
@@ -566,6 +606,12 @@ export function MdBuilderTool() {
             onReopen={reopenRemembered}
             onPaste={showPasteView}
           />
+        )}
+
+        {state.view === "paste" && (
+          <div className="absolute inset-0 z-20 bg-background">
+            <PasteView onLoad={loadPastedText} onCancel={cancelPaste} />
+          </div>
         )}
 
         {state.isDragging && (
@@ -599,297 +645,6 @@ export function MdBuilderTool() {
   );
 }
 
-interface DocumentPaneProps {
-  documentRef: React.RefObject<HTMLDivElement | null>;
-  html: string;
-  appearance: DocumentAppearance;
-  fontSize: number;
-  activeCommentId: number | null;
-  selectionAnchor: SelectionAnchor | null;
-  composer: CommentComposer | null;
-  hoveredCommentId: number | null;
-  focusTick: number;
-  scrollTopRef: RefObject<number>;
-  hideScrollbar?: boolean;
-  isFlashingDiff: boolean;
-  diffFlashId: number;
-  isShowingLastDiff: boolean;
-  onFocusComment: (id: number | null) => void;
-  onHoverComment: (id: number | null) => void;
-  onBeginComment: () => void;
-  onSubmitComment: (note: string) => void;
-  onCancelComment: () => void;
-}
-
-function marksFor(container: HTMLElement, commentId: number | null) {
-  if (commentId === null) return [];
-  return [
-    ...container.querySelectorAll<HTMLElement>(
-      `[${COMMENT_ID_ATTR}="${commentId}"]`,
-    ),
-  ];
-}
-
-function DocumentPane({
-  documentRef,
-  html,
-  appearance,
-  fontSize,
-  activeCommentId,
-  selectionAnchor,
-  composer,
-  hoveredCommentId,
-  focusTick,
-  scrollTopRef,
-  hideScrollbar = false,
-  isFlashingDiff,
-  diffFlashId,
-  isShowingLastDiff,
-  onFocusComment,
-  onHoverComment,
-  onBeginComment,
-  onSubmitComment,
-  onCancelComment,
-}: DocumentPaneProps) {
-  const markup = useMemo(() => ({ __html: html }), [html]);
-
-  useLayoutEffect(() => {
-    const container = documentRef.current;
-    if (!container) return;
-    const restore = () => {
-      container.scrollTop = scrollTopRef.current;
-    };
-    restore();
-    const frame = window.requestAnimationFrame(restore);
-    return () => window.cancelAnimationFrame(frame);
-  }, [documentRef, scrollTopRef]);
-
-  useEffect(() => {
-    const container = documentRef.current;
-    if (!container) return;
-    container
-      .querySelectorAll(`.${ACTIVE_CLASS}, .${HOVERED_CLASS}`)
-      .forEach((element) =>
-        element.classList.remove(ACTIVE_CLASS, HOVERED_CLASS),
-      );
-    marksFor(container, activeCommentId).forEach((element) =>
-      element.classList.add(ACTIVE_CLASS),
-    );
-    marksFor(container, hoveredCommentId).forEach((element) =>
-      element.classList.add(HOVERED_CLASS),
-    );
-  }, [documentRef, html, activeCommentId, hoveredCommentId]);
-
-  useEffect(() => {
-    const container = documentRef.current;
-    if (!container || focusTick === 0) return;
-    const marks = marksFor(container, activeCommentId);
-    if (!marks.length) return;
-    let blinkTimer = 0;
-    const cancelScroll = scrollToCenter(
-      container,
-      marks[0],
-      MD_BUILDER_CONFIG.focusScrollMs,
-      () => {
-        marks.forEach((element) => element.classList.add(BLINK_CLASS));
-        blinkTimer = window.setTimeout(
-          () =>
-            marks.forEach((element) => element.classList.remove(BLINK_CLASS)),
-          MD_BUILDER_CONFIG.blinkMs,
-        );
-      },
-    );
-    return () => {
-      cancelScroll();
-      if (blinkTimer) window.clearTimeout(blinkTimer);
-      marks.forEach((element) => element.classList.remove(BLINK_CLASS));
-    };
-  }, [documentRef, focusTick, activeCommentId]);
-
-  function handleMouseOver(event: MouseEvent<HTMLDivElement>) {
-    const mark = (event.target as HTMLElement).closest(`[${COMMENT_ID_ATTR}]`);
-    const commentId = mark ? Number(mark.getAttribute(COMMENT_ID_ATTR)) : null;
-    const nextId = commentId === PENDING_COMMENT_ID ? null : commentId;
-    if (nextId !== hoveredCommentId) onHoverComment(nextId);
-  }
-
-  function handleClick(event: MouseEvent<HTMLDivElement>) {
-    const mark = (event.target as HTMLElement).closest(`[${COMMENT_ID_ATTR}]`);
-    if (!mark || !window.getSelection()?.isCollapsed) return;
-    const commentId = Number(mark.getAttribute(COMMENT_ID_ATTR));
-    if (commentId === PENDING_COMMENT_ID) return;
-    onFocusComment(commentId);
-  }
-
-  return (
-    <div className="relative h-full w-full">
-      <div
-        ref={documentRef}
-        className={cn(
-          "md-canvas relative h-full w-full overflow-y-auto [contain:inline-size]",
-          hideScrollbar && "[scrollbar-width:none]",
-        )}
-        data-md-theme={appearance.theme}
-        data-md-scheme={appearance.scheme}
-        data-md-width={appearance.width}
-        onClick={handleClick}
-        onMouseOver={handleMouseOver}
-        onMouseLeave={() => onHoverComment(null)}
-      >
-        <article
-          className="md-doc md-page px-4 py-3"
-          style={
-            {
-              "--md-page-font-size": `${fontSize}px`,
-              ...DIFF_FLASH_DURATION_STYLE,
-            } as CSSProperties
-          }
-          data-diff-flash={isFlashingDiff && !isShowingLastDiff ? "" : undefined}
-          data-diff-show={isShowingLastDiff ? "" : undefined}
-          dangerouslySetInnerHTML={markup}
-        />
-
-        {selectionAnchor && !composer && (
-          <Button
-            type="button"
-            size="xs"
-            className="absolute z-10 -translate-x-1/2 shadow-md"
-            style={{
-              top: selectionAnchor.top + selectionAnchor.height + 6,
-              left: Math.max(
-                48,
-                selectionAnchor.left + selectionAnchor.width / 2,
-              ),
-            }}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={onBeginComment}
-          >
-            <MessageSquarePlus />
-            {MD_BUILDER_COPY.comment}
-            <Kbd keys={[MOD_KEY_LABEL, COMMENT_SHORTCUT.label]} />
-          </Button>
-        )}
-
-        {composer && (
-          <ComposerPopover
-            composer={composer}
-            onSubmit={onSubmitComment}
-            onCancel={onCancelComment}
-          />
-        )}
-      </div>
-      {(isFlashingDiff || isShowingLastDiff) && (
-        <DiffTicks
-          key={isShowingLastDiff ? "shown" : diffFlashId}
-          documentRef={documentRef}
-          html={html}
-          fontSize={fontSize}
-          isShowing={isShowingLastDiff}
-        />
-      )}
-    </div>
-  );
-}
-
-const DIFF_FLASH_DURATION_STYLE = {
-  "--md-diff-flash-duration": `${MD_BUILDER_CONFIG.diffFlashMs}ms`,
-} as CSSProperties;
-
-const FLASH_TICK_SELECTOR = `.${DIFF_FLASH_CLASS}, .${DIFF_CUT_CLASS}`;
-const SHOWN_TICK_SELECTOR = `.${DIFF_INSERTED_CLASS}, .${DIFF_REMOVED_CLASS}`;
-const REMOVAL_SELECTOR = `.${DIFF_REMOVED_CLASS}, .${DIFF_CUT_CLASS}`;
-const TICK_BUCKETS = 200;
-
-interface DiffTick {
-  key: string;
-  ratio: number;
-  isRemoval: boolean;
-}
-
-interface DiffTicksProps {
-  documentRef: React.RefObject<HTMLDivElement | null>;
-  html: string;
-  fontSize: number;
-  isShowing: boolean;
-}
-
-function DiffTicks({ documentRef, html, fontSize, isShowing }: DiffTicksProps) {
-  const [ticks, setTicks] = useState<DiffTick[]>([]);
-  const [scrollbarWidth, setScrollbarWidth] = useState(0);
-
-  useEffect(() => {
-    const container = documentRef.current;
-    if (!container) return;
-
-    function measure() {
-      const scrollHeight = container!.scrollHeight || 1;
-      const containerTop = container!.getBoundingClientRect().top;
-      const seen = new Set<string>();
-      const measured: DiffTick[] = [];
-      container!
-        .querySelectorAll<HTMLElement>(
-          isShowing ? SHOWN_TICK_SELECTOR : FLASH_TICK_SELECTOR,
-        )
-        .forEach((element) => {
-          const top =
-            element.getBoundingClientRect().top -
-            containerTop +
-            container!.scrollTop;
-          const ratio = top / scrollHeight;
-          const isRemoval = element.matches(REMOVAL_SELECTOR);
-          const key = `${Math.round(ratio * TICK_BUCKETS)}-${isRemoval}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          measured.push({ key, ratio, isRemoval });
-        });
-      setTicks(measured);
-      setScrollbarWidth(container!.offsetWidth - container!.clientWidth);
-    }
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [documentRef, html, fontSize, isShowing]);
-
-  function scrollToTick(ratio: number) {
-    const container = documentRef.current;
-    if (!container) return;
-    container.scrollTo({
-      top: Math.max(
-        0,
-        ratio * container.scrollHeight - container.clientHeight / 2,
-      ),
-      behavior: "smooth",
-    });
-  }
-
-  return (
-    <div
-      className={cn(
-        "pointer-events-none absolute inset-y-0 w-1.5",
-        !isShowing && "md-diff-ticks-flash",
-      )}
-      style={{ right: scrollbarWidth, ...DIFF_FLASH_DURATION_STYLE }}
-    >
-      {ticks.map((tick) => (
-        <button
-          key={tick.key}
-          type="button"
-          tabIndex={-1}
-          aria-label={MD_BUILDER_COPY.lastDiff.jumpToChange}
-          onClick={() => scrollToTick(tick.ratio)}
-          style={{ top: `${tick.ratio * 100}%` }}
-          className={cn(
-            "pointer-events-auto absolute right-0 h-1 w-full cursor-pointer",
-            tick.isRemoval ? "bg-(--diff-removed)" : "bg-(--diff-added)",
-          )}
-        />
-      ))}
-    </div>
-  );
-}
-
 function lastDiffHint(state: {
   hasLastDiff: boolean;
   isShowingLastDiff: boolean;
@@ -897,60 +652,6 @@ function lastDiffHint(state: {
   if (!state.hasLastDiff) return MD_BUILDER_COPY.lastDiff.empty;
   if (state.isShowingLastDiff) return MD_BUILDER_COPY.lastDiff.hide;
   return MD_BUILDER_COPY.lastDiff.show;
-}
-
-interface ComposerPopoverProps {
-  composer: CommentComposer;
-  onSubmit: (note: string) => void;
-  onCancel: () => void;
-}
-
-function ComposerPopover({
-  composer,
-  onSubmit,
-  onCancel,
-}: ComposerPopoverProps) {
-  const [note, setNote] = useState("");
-  const quote = composer.quote.replace(/\s+/g, " ").slice(0, 200);
-
-  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (isSubmitShortcut(event)) onSubmit(note);
-  }
-
-  return (
-    <div
-      className="absolute z-10 flex w-72 max-w-[calc(100%-1rem)] flex-col gap-1 border border-border bg-popover p-2 shadow-lg"
-      style={{
-        top: composer.anchor.top + composer.anchor.height + 6,
-        left: Math.max(8, composer.anchor.left),
-      }}
-    >
-      <Quote>{quote}</Quote>
-      <Textarea
-        autoFocus
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder={MD_BUILDER_COPY.commentPlaceholder}
-        className="min-h-14 border-border"
-      />
-      <div className="flex justify-end gap-1">
-        <Button type="button" variant="outline" size="xs" onClick={onCancel}>
-          {COMMON_COPY.cancel}
-          <Kbd keys={[CANCEL_SHORTCUT.label]} />
-        </Button>
-        <Button
-          type="button"
-          size="xs"
-          disabled={!note.trim()}
-          onClick={() => onSubmit(note)}
-        >
-          {MD_BUILDER_COPY.comment}
-          <Kbd keys={[MOD_KEY_LABEL, COMMENT_SHORTCUT.label]} />
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 interface CommentsPaneProps {
@@ -971,6 +672,7 @@ interface CommentsPaneProps {
   onNextNew: () => void;
   onFocusComment: (id: number | null) => void;
   onHoverComment: (id: number | null) => void;
+  replyDraftsRef: RefObject<Map<string, string>>;
   onReply: (id: number, note: string) => void;
   onEdit: (id: number, noteIndex: number, note: string) => void;
   onDelete: (id: number, noteIndex: number) => void;
@@ -979,7 +681,7 @@ interface CommentsPaneProps {
 
 function scrollCardIntoView(list: HTMLElement | null, commentId: number) {
   list
-    ?.querySelector(`[${COMMENT_ID_ATTR}="${commentId}"]`)
+    ?.querySelector(`[data-c="${commentId}"]`)
     ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
@@ -1001,6 +703,7 @@ function CommentsPane({
   onNextNew,
   onFocusComment,
   onHoverComment,
+  replyDraftsRef,
   onReply,
   onEdit,
   onDelete,
@@ -1115,6 +818,8 @@ function CommentsPane({
                     onMarkRead={(noteIndex) =>
                       onMarkRead(comment.id, noteIndex)
                     }
+                    replyDraftsRef={replyDraftsRef}
+                    replyDraftKey={noteKeyFor(source, comment, 0)}
                     onReply={(note) => onReply(comment.id, note)}
                     onEdit={(noteIndex, note) =>
                       onEdit(comment.id, noteIndex, note)
@@ -1235,7 +940,7 @@ function ResolvedCard({ thread, onReopen }: ResolvedCardProps) {
     .slice(0, MD_BUILDER_CONFIG.excerptLength);
 
   return (
-    <div className="flex flex-col gap-1 border border-border bg-background p-2">
+    <div className="flex flex-col gap-3 border border-border bg-background p-2">
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">{quote && <Quote>{quote}</Quote>}</div>
         <Hint
@@ -1254,15 +959,14 @@ function ResolvedCard({ thread, onReopen }: ResolvedCardProps) {
           </span>
         </Hint>
       </div>
-      {thread.notes.map((note, index) => (
-        <div key={index} className="flex gap-1.5">
-          {index > 0 && <ReplyMarker />}
-          <NoteMarkdown
-            text={noteForDisplay(splitNoteTime(note).text)}
-            className="min-w-0 flex-1 text-muted-foreground"
-          />
-        </div>
-      ))}
+      {thread.notes.map((note, index) => {
+        const { text } = splitNoteTime(note);
+        return (
+          <Message key={index} author={authorOf(text)}>
+            <NoteMarkdown text={stripAuthor(text)} className="md-note-dimmed" />
+          </Message>
+        );
+      })}
       <span className="font-mono text-10 text-muted-foreground/70">
         {MD_BUILDER_COPY.resolvedOn(
           new Date(thread.resolvedAt).toLocaleString(undefined, {
@@ -1271,168 +975,6 @@ function ResolvedCard({ thread, onReopen }: ResolvedCardProps) {
           })
         )}
       </span>
-    </div>
-  );
-}
-
-interface CommentMarker {
-  id: number;
-  ratio: number;
-}
-
-interface CommentMinimapProps {
-  documentRef: React.RefObject<HTMLDivElement | null>;
-  html: string;
-  fontSize: number;
-  comments: ReviewComment[];
-  activeCommentId: number | null;
-  newThreadIds: number[];
-  onFocusComment: (id: number | null) => void;
-  onExpand: () => void;
-}
-
-interface MinimapViewport {
-  top: number;
-  height: number;
-}
-
-function CommentMinimap({
-  documentRef,
-  html,
-  fontSize,
-  comments,
-  activeCommentId,
-  newThreadIds,
-  onFocusComment,
-  onExpand,
-}: CommentMinimapProps) {
-  const [markers, setMarkers] = useState<CommentMarker[]>([]);
-  const [viewport, setViewport] = useState<MinimapViewport>({
-    top: 0,
-    height: 1,
-  });
-  const trackRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const container = documentRef.current;
-    if (!container) return;
-
-    function measure() {
-      const scrollHeight = container!.scrollHeight || 1;
-      const containerTop = container!.getBoundingClientRect().top;
-      setViewport({
-        top: container!.scrollTop / scrollHeight,
-        height: Math.min(1, container!.clientHeight / scrollHeight),
-      });
-      setMarkers(
-        comments.flatMap((comment) => {
-          const mark = container!.querySelector(
-            `[${COMMENT_ID_ATTR}="${comment.id}"]`,
-          );
-          if (!mark) return [];
-          const top =
-            mark.getBoundingClientRect().top -
-            containerTop +
-            container!.scrollTop;
-          return [{ id: comment.id, ratio: top / scrollHeight }];
-        }),
-      );
-    }
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(container);
-    if (container.firstElementChild) observer.observe(container.firstElementChild);
-    container.addEventListener("scroll", measure, { passive: true });
-    return () => {
-      observer.disconnect();
-      container.removeEventListener("scroll", measure);
-    };
-  }, [documentRef, html, fontSize, comments]);
-
-  function scrollRatio(ratio: number) {
-    const container = documentRef.current;
-    if (!container) return;
-    const centered =
-      ratio * container.scrollHeight - container.clientHeight / 2;
-    container.scrollTop = Math.max(0, centered);
-  }
-
-  function handleTrackClick(event: MouseEvent<HTMLDivElement>) {
-    const track = trackRef.current;
-    if (!track || event.target !== track) return;
-    const { top, height } = track.getBoundingClientRect();
-    scrollRatio((event.clientY - top) / height);
-  }
-
-  function handleThumbPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    const container = documentRef.current;
-    const track = trackRef.current;
-    if (!container || !track) return;
-    event.preventDefault();
-    const startY = event.clientY;
-    const startScrollTop = container.scrollTop;
-    const scale = container.scrollHeight / track.getBoundingClientRect().height;
-
-    function handleMove(moveEvent: PointerEvent) {
-      container!.scrollTop =
-        startScrollTop + (moveEvent.clientY - startY) * scale;
-    }
-    function handleUp() {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-    }
-    window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", handleUp);
-  }
-
-  function handleMarkerClick(commentId: number) {
-    onFocusComment(commentId);
-  }
-
-  return (
-    <div className="flex w-4 shrink-0 flex-col border-l border-border">
-      <button
-        type="button"
-        onClick={onExpand}
-        aria-label={MD_BUILDER_COPY.expandComments}
-        className="flex h-7 shrink-0 cursor-pointer items-center justify-center border-b border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-      >
-        <ChevronLeft />
-      </button>
-      <div
-        ref={trackRef}
-        className="relative min-h-0 flex-1"
-        onClick={handleTrackClick}
-      >
-        <div
-          onPointerDown={handleThumbPointerDown}
-          style={{
-            top: `${viewport.top * 100}%`,
-            height: `${viewport.height * 100}%`,
-          }}
-          className="absolute left-0 w-full cursor-grab bg-foreground/15 hover:bg-foreground/25 active:cursor-grabbing"
-        />
-        {markers.map((marker) => (
-          <button
-            key={marker.id}
-            type="button"
-            onClick={() => handleMarkerClick(marker.id)}
-            aria-label={MD_BUILDER_COPY.commentNumber(marker.id)}
-            style={{ top: `${marker.ratio * 100}%` }}
-            className="group/marker absolute left-0 flex h-3 w-full -translate-y-1/2 cursor-pointer items-center"
-          >
-            <span
-              className={cn(
-                "h-0.5 w-full transition-[height,background-color]",
-                "bg-primary/80 group-hover/marker:bg-primary",
-                newThreadIds.includes(marker.id) && "h-1 bg-foreground",
-                marker.id === activeCommentId && "h-1 bg-primary",
-              )}
-            />
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -1449,6 +991,8 @@ interface CommentCardProps {
   onHover: (isHovering: boolean) => void;
   onResolve: () => void;
   onMarkRead: (noteIndex: number) => void;
+  replyDraftsRef: RefObject<Map<string, string>>;
+  replyDraftKey: string;
   onReply: (note: string) => void;
   onEdit: (noteIndex: number, note: string) => void;
   onDelete: (noteIndex: number) => void;
@@ -1466,12 +1010,13 @@ function CommentCard({
   onHover,
   onResolve,
   onMarkRead,
+  replyDraftsRef,
+  replyDraftKey,
   onReply,
   onEdit,
   onDelete,
 }: CommentCardProps) {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [isReplying, setIsReplying] = useState(false);
 
   function handleCardClick(event: MouseEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest("button, textarea")) return;
@@ -1480,7 +1025,7 @@ function CommentCard({
 
   return (
     <div
-      {...{ [COMMENT_ID_ATTR]: comment.id }}
+      data-c={comment.id}
       className={cn(
         "group/card flex flex-col gap-3 border border-border bg-secondary/15 p-2 transition-colors hover:bg-secondary/25",
         isHovered && "bg-secondary/25",
@@ -1528,7 +1073,6 @@ function CommentCard({
                   note={note}
                   isNew={newNoteIndexes.includes(index)}
                   isDimmed={hasNewElsewhere && !newNoteIndexes.includes(index)}
-                  isReply={index > 0}
                   onMarkRead={() => onMarkRead(index)}
                   onEdit={() => setEditingIndex(index)}
                   onDelete={() => onDelete(index)}
@@ -1557,34 +1101,34 @@ function CommentCard({
         )}
       </AnimatePresence>
 
-      {isReplying ? (
-        <div className="flex gap-1.5">
-          <ReplyMarker />
-          <div className="min-w-0 flex-1">
-            <NoteForm
-              initialValue=""
-              placeholder={MD_BUILDER_COPY.replyPlaceholder}
-              submitLabel={MD_BUILDER_COPY.reply}
-              onSubmit={(value) => {
-                onReply(value);
-                setIsReplying(false);
-              }}
-              onCancel={() => setIsReplying(false)}
-            />
-          </div>
-        </div>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="self-start px-1 text-muted-foreground"
-          onClick={() => setIsReplying(true)}
-        >
-          <Reply />
-          {MD_BUILDER_COPY.reply}
-        </Button>
+      <ReplyBox
+        draftsRef={replyDraftsRef}
+        draftKey={replyDraftKey}
+        onSubmit={onReply}
+      />
+    </div>
+  );
+}
+
+interface MessageProps {
+  author: NoteAuthor;
+  className?: string;
+  children: ReactNode;
+}
+
+function Message({ author, className, children }: MessageProps) {
+  return (
+    <div
+      data-author={author}
+      className={cn(
+        "group/note relative flex flex-col gap-0.5",
+        author === "user" &&
+          "ml-auto w-fit max-w-[calc(100%-1.5rem)] bg-foreground/8 px-2 py-1.5",
+        className,
       )}
+    >
+      <span className="sr-only">{MD_BUILDER_COPY.messageFrom[author]}</span>
+      {children}
     </div>
   );
 }
@@ -1593,7 +1137,6 @@ interface NoteViewProps {
   note: string;
   isNew: boolean;
   isDimmed: boolean;
-  isReply: boolean;
   onMarkRead: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -1603,7 +1146,6 @@ function NoteView({
   note,
   isNew,
   isDimmed,
-  isReply,
   onMarkRead,
   onEdit,
   onDelete,
@@ -1612,44 +1154,32 @@ function NoteView({
   const time = formatNoteTime(at);
 
   return (
-    <div
-      className={cn("group/note relative flex gap-1.5", isNew && "md-new-note")}
-    >
-      {isReply && <ReplyMarker isFilled={isNew} />}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {isNew && (
-          <span className="flex items-center gap-2">
-            <span className="md-breathing md-unread-text flex items-center gap-1.5 font-mono text-11 font-semibold tracking-wider uppercase">
-              <span
-                aria-hidden
-                className="md-unread-dot size-1.5 shrink-0 rounded-full"
-              />
-              {MD_BUILDER_COPY.newNotes}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="h-auto px-1 py-0 font-mono text-10 text-muted-foreground opacity-0 transition-opacity group-hover/note:opacity-100 focus-visible:opacity-100"
-              onClick={onMarkRead}
-            >
-              <Check />
-              {MD_BUILDER_COPY.markRead}
-            </Button>
+    <Message author={authorOf(text)} className={cn(isNew && "md-new-note")}>
+      {isNew && (
+        <span className="flex items-center gap-2">
+          <span className="md-breathing md-unread-text flex items-center gap-1.5 font-mono text-11 font-semibold tracking-wider uppercase">
+            <span
+              aria-hidden
+              className="md-unread-dot size-1.5 shrink-0 rounded-full"
+            />
+            {MD_BUILDER_COPY.newNotes}
           </span>
-        )}
-        <NoteMarkdown
-          text={noteForDisplay(text)}
-          className={cn(
-            "transition-colors",
-            isDimmed && "text-muted-foreground",
-            isDimmed &&
-              (isReply
-                ? "group-hover/note:text-foreground"
-                : "group-hover/card:text-foreground"),
-          )}
-        />
-      </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="h-auto px-1 py-0 font-mono text-10 text-muted-foreground opacity-0 transition-opacity group-hover/note:opacity-100 focus-visible:opacity-100"
+            onClick={onMarkRead}
+          >
+            <Check />
+            {MD_BUILDER_COPY.markRead}
+          </Button>
+        </span>
+      )}
+      <NoteMarkdown
+        text={stripAuthor(text)}
+        className={cn("transition-colors", isDimmed && "md-note-dimmed")}
+      />
 
       <span className="absolute -top-1 right-0 flex items-center gap-0 bg-background opacity-0 transition-opacity group-hover/note:opacity-100 focus-within:opacity-100">
         {time && (
@@ -1682,6 +1212,67 @@ function NoteView({
           <Trash2 />
         </Button>
       </span>
+    </Message>
+  );
+}
+
+interface ReplyBoxProps {
+  draftsRef: RefObject<Map<string, string>>;
+  draftKey: string;
+  onSubmit: (note: string) => void;
+}
+
+function ReplyBox({ draftsRef, draftKey, onSubmit }: ReplyBoxProps) {
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const [text, setText] = useState("");
+
+  useLayoutEffect(() => {
+    const draft = draftsRef.current.get(draftKey);
+    if (draft) setText((current) => current || draft);
+  }, [draftsRef, draftKey]);
+
+  function changeText(next: string) {
+    setText(next);
+    if (next) draftsRef.current.set(draftKey, next);
+    else draftsRef.current.delete(draftKey);
+  }
+
+  function submit() {
+    if (!text.trim()) return;
+    onSubmit(text);
+    changeText("");
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === CANCEL_SHORTCUT.key) fieldRef.current?.blur();
+    if (isSubmitShortcut(event)) submit();
+  }
+
+  return (
+    <div className="relative">
+      <Textarea
+        ref={fieldRef}
+        rows={1}
+        value={text}
+        onChange={(event) => changeText(event.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={MD_BUILDER_COPY.replyPlaceholder}
+        aria-label={MD_BUILDER_COPY.replyPlaceholder}
+        className="min-h-8 resize-none border-border py-1.5 pr-9 pl-2 leading-[1.5]"
+      />
+      {text.trim() && (
+        <Hint label={MD_BUILDER_COPY.replyHint(`${MOD_KEY_LABEL}${COMMENT_SHORTCUT.label}`)}>
+          <Button
+            type="button"
+            size="icon-xs"
+            className="absolute right-1 bottom-1"
+            onClick={submit}
+            aria-label={MD_BUILDER_COPY.reply}
+          >
+            <ArrowUp />
+          </Button>
+        </Hint>
+      )}
     </div>
   );
 }
@@ -1741,53 +1332,6 @@ function NoteForm({
         </Button>
       </span>
     </div>
-  );
-}
-
-function ReplyMarker({ isFilled = false }: { isFilled?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "relative min-h-4 w-3.5 shrink-0 self-stretch transition-colors [line-height:1.5] group-hover/note:text-foreground",
-        isFilled
-          ? "font-mono text-11 text-foreground"
-          : "text-xs text-muted-foreground",
-      )}
-    >
-      <span className="absolute top-[0.5lh] bottom-[0.5lh] left-[3px] w-px overflow-hidden">
-        <span className="block h-6 w-px bg-linear-to-b from-muted-foreground/60 to-transparent" />
-      </span>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="absolute top-[calc(0.5lh-7px)] left-0 size-3.5"
-      >
-        <path d="M9 12h12" />
-        <circle
-          cx="6"
-          cy="12"
-          r="3"
-          fill={isFilled ? "currentColor" : "none"}
-        />
-      </svg>
-    </span>
-  );
-}
-
-interface QuoteProps {
-  children: ReactNode;
-}
-
-function Quote({ children }: QuoteProps) {
-  return (
-    <p className="border-l-2 border-primary/60 bg-secondary/40 px-2 py-0.5 text-11 text-foreground/80 wrap-break-word">
-      {children}
-    </p>
   );
 }
 
@@ -2234,13 +1778,80 @@ function LiveDot({ isActive }: { isActive: boolean }) {
   );
 }
 
+interface OutlineButtonProps {
+  entries: OutlineEntry[];
+  documentRef: RefObject<HTMLDivElement | null>;
+  editorRef: RefObject<EditorView | null>;
+  isPanelOpen: boolean;
+  isPopoverOpen: boolean;
+  onToggle: () => void;
+  onClosePopover: () => void;
+}
+
+function OutlineButton({
+  entries,
+  documentRef,
+  editorRef,
+  isPanelOpen,
+  isPopoverOpen,
+  onToggle,
+  onClosePopover,
+}: OutlineButtonProps) {
+  const isEmpty = entries.length === 0;
+
+  return (
+    <Popover
+      open={isPopoverOpen}
+      onOpenChange={(isOpen) => (isOpen ? onToggle() : onClosePopover())}
+    >
+      <Hint
+        side="bottom"
+        label={isEmpty ? MD_BUILDER_COPY.outline.empty : MD_BUILDER_COPY.outline.title}
+      >
+        <span className="flex shrink-0">
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                disabled={isEmpty}
+                className={cn(
+                  isPanelOpen &&
+                    "@min-[896px]/md-builder:text-primary @min-[896px]/md-builder:hover:text-primary",
+                )}
+                aria-label={MD_BUILDER_COPY.outline.title}
+              />
+            }
+          >
+            <TableOfContents />
+          </PopoverTrigger>
+        </span>
+      </Hint>
+      <PopoverContent
+        side="bottom"
+        align="start"
+        className="flex max-h-[min(60vh,var(--available-height))] w-64 flex-col gap-0 border-2 border-border p-0 shadow-2xl ring-0"
+      >
+        <DocumentOutline
+          entries={entries}
+          documentRef={documentRef}
+          editorRef={editorRef}
+          onPick={onClosePopover}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function PendingAgentNote({ text }: { text: string }) {
   return (
-    <div role="status" className="relative flex gap-1.5">
-      <ReplyMarker />
-      <p className="md-breathing min-w-0 flex-1 whitespace-pre-wrap text-xs text-muted-foreground wrap-break-word">
-        {MD_BUILDER_COPY.agentNote(text)}
-      </p>
+    <div role="status">
+      <Message author="agent">
+        <p className="md-breathing text-xs whitespace-pre-wrap text-muted-foreground wrap-break-word">
+          {text}
+        </p>
+      </Message>
     </div>
   );
 }
@@ -2252,7 +1863,7 @@ function NoteMarkdown({
   text: string;
   className?: string;
 }) {
-  const markup = useMemo(() => ({ __html: renderMarkdown(text, []) }), [text]);
+  const markup = useMemo(() => ({ __html: renderMarkdown(text) }), [text]);
   return (
     <div
       className={cn("md-doc md-note text-xs", className)}

@@ -6,7 +6,9 @@ import {
   parseCriticMarkup,
   type CommentRange,
 } from "@/tools/md-builder/lib/critic-markup";
+import { findMatches } from "@/tools/md-builder/lib/find-text";
 import { renderMarkdown } from "@/tools/md-builder/lib/render-markdown";
+import { visibleText } from "@/tools/md-builder/lib/visible-text";
 
 function makeRandom(seed: number) {
   let state = seed >>> 0;
@@ -90,19 +92,6 @@ function containsMarkup(text: string) {
   return /\{==|==\}|\{>>|<<\}/.test(text);
 }
 
-function mappedSpansMatch(source: string, html: string) {
-  const pattern =
-    /<span(?: class="[^"]*" data-c="\d+")? data-s="(\d+)" data-e="(\d+)" data-m="1">([^<]*)<\/span>/g;
-  const decode = (text: string) =>
-    text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-  for (const match of html.matchAll(pattern)) {
-    const start = Number(match[1]);
-    const end = Number(match[2]);
-    if (source.slice(start, end) !== decode(match[3])) return false;
-  }
-  return true;
-}
-
 describe("fuzz: critic markup round trip", () => {
   it("re-parses what it exports for random documents and comments", () => {
     const random = makeRandom(42);
@@ -124,20 +113,31 @@ describe("fuzz: critic markup round trip", () => {
 });
 
 describe("fuzz: markdown renderer", () => {
-  it("never throws and keeps every mapped span aligned with the source", () => {
+  it("never throws and never lets HTML through", () => {
     const random = makeRandom(7);
     for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+      const html = renderMarkdown(randomMarkdown(random, 60));
+      expect(html).not.toMatch(/<(?!\/?(?:h[1-6]|p|ul|ol|li|blockquote|hr|br|pre|code|table|thead|tbody|tr|th|td|strong|em|del|a|span|input)\b)/);
+    }
+  });
+});
+
+describe("fuzz: visible text and find", () => {
+  it("points every match back at the text it found", () => {
+    const random = makeRandom(11);
+    for (let iteration = 0; iteration < ITERATIONS; iteration++) {
       const source = randomMarkdown(random, 60);
-      const comments = randomComments(random, source).map((comment, id) => ({
-        ...comment,
-        id: id + 1,
-      }));
-      const html = renderMarkdown(source, comments);
-      expect(html).not.toContain("<script");
-      expect(mappedSpansMatch(source, html)).toBe(true);
-      for (const comment of comments) {
-        expect(html).toContain(`data-c="${comment.id}"`);
-      }
+      const { text, positions } = visibleText(source);
+      expect(positions).toHaveLength(text.length);
+      positions.forEach((position, index) => {
+        const isJoinedLine = source[position] === "\n" && text[index] === " ";
+        expect(isJoinedLine || source[position] === text[index]).toBe(true);
+      });
+      const matches = findMatches(source, "a");
+      matches.forEach((match, index) => {
+        expect(source.slice(match.start, match.end).toLowerCase()).toBe("a");
+        if (index > 0) expect(match.start).toBeGreaterThanOrEqual(matches[index - 1].end);
+      });
     }
   });
 });

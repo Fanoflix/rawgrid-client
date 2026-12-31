@@ -53,6 +53,7 @@ export function GridSlot({
       ref={setNodeRef}
       style={focusStyle}
       data-depth={isFocused ? undefined : depth}
+      data-focused={isFocused ? "" : undefined}
       className={cn(
         "group/tile relative",
         isFocused

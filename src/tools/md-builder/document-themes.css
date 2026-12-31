@@ -225,17 +225,17 @@
   line-height: var(--doc-line-height);
 }
 
-.md-doc.md-page :is(h1, h2, h3, h4, h5, h6) {
+.md-doc.md-page .md-heading {
   color: var(--doc-heading);
   font-family: var(--doc-heading-font);
   font-weight: var(--doc-heading-weight);
 }
 
-.md-doc.md-page :is(h1, h2) {
-  border-bottom: var(--doc-heading-rule) solid var(--doc-border);
+.md-doc.md-page :is(.md-h1, .md-h2)::after {
+  border-bottom-width: var(--doc-heading-rule);
 }
 
-.md-doc.md-page :is(strong, b, th) {
+.md-doc.md-page :is(strong, th) {
   font-weight: 700;
 }
 
@@ -243,32 +243,17 @@
   color: var(--doc-link);
 }
 
-.md-doc.md-page blockquote {
-  border-left: var(--doc-quote-width) solid var(--doc-quote);
-  background-color: var(--doc-quote-fill);
+.md-doc.md-page .md-quote {
   color: var(--doc-muted);
   font-style: var(--doc-quote-style);
 }
 
-.md-doc.md-page hr {
-  border-top-color: var(--doc-border);
-}
-
-.md-doc.md-page :is(code, pre) {
+.md-doc.md-page code {
   border-radius: var(--doc-radius);
   background-color: var(--doc-fill);
   color: var(--doc-code);
   font-family: var(--doc-mono);
   font-weight: 400;
-}
-
-.md-doc.md-page pre {
-  color: var(--doc-text);
-}
-
-.md-doc.md-page pre code {
-  background: none;
-  color: inherit;
 }
 
 .md-doc.md-page :is(th, td) {
@@ -287,26 +272,25 @@
   border-color: var(--doc-border);
 }
 
-:where([data-md-theme="github"]) .md-page tr:nth-child(even) {
+:where([data-md-theme="github"]) .md-page .md-row-even {
   background-color: var(--doc-fill);
 }
 
-[data-md-theme="latex"] .md-page h1 {
+[data-md-theme="latex"] .md-page .md-h1 {
   text-align: center;
   font-size: 2em;
   font-weight: 400;
 }
 
-[data-md-theme="latex"] .md-page > p {
+[data-md-theme="latex"] .md-page .md-prose {
   text-align: justify;
   hyphens: auto;
 }
 
-[data-md-theme="latex"] .md-page table {
+[data-md-theme="latex"] .md-page .md-table {
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
-  border-block: 2px solid var(--doc-text);
 }
 
 [data-md-theme="latex"] .md-page :is(th, td) {
@@ -315,14 +299,19 @@
 }
 
 [data-md-theme="latex"] .md-page th {
-  border-bottom: 1px solid var(--doc-text);
+  border-block: 2px solid var(--doc-text);
+  border-bottom-width: 1px;
 }
 
-[data-md-theme="writ"] .md-page h1 {
+[data-md-theme="latex"] .md-page tr:last-of-type > td {
+  border-bottom: 2px solid var(--doc-text);
+}
+
+[data-md-theme="writ"] .md-page .md-h1 {
   font-size: 2em;
 }
 
-[data-md-theme="modest"] .md-page h1 {
+[data-md-theme="modest"] .md-page .md-h1 {
   text-align: center;
   font-size: 2.2em;
 }
@@ -332,6 +321,6 @@
   color: #ffffff;
 }
 
-[data-md-theme="retro"] .md-page h1 {
+[data-md-theme="retro"] .md-page .md-h1 {
   font-size: 1.9em;
 }

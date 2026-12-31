@@ -33,6 +33,7 @@ import { dispatch, subscribe } from "@/lib/command-bus";
 import { ghostModifier } from "@/lib/drag-ghost";
 import {
   FONT_COMMANDS,
+  HISTORY_COMMANDS,
   HOVER_COMMAND,
   RAISE_COMMAND,
   SAVE_COMMAND,
@@ -51,7 +52,7 @@ import { useFocusList } from "@/lib/use-focus-list";
 import { useFontScale } from "@/lib/use-font-scale";
 import { useLayout } from "@/lib/use-layout";
 import { useThemeToggle } from "@/lib/use-theme-toggle";
-import { cn, hasModKey, isPageEscape } from "@/lib/utils";
+import { cn, hasModKey, isPageEscape, isTypingTarget } from "@/lib/utils";
 import type { ToolId } from "@/lib/tool-registry";
 import { TOOL_REGISTRY } from "@/lib/tool-registry";
 
@@ -153,6 +154,18 @@ export function App() {
     }
     window.addEventListener("keydown", handleSaveHotkey);
     return () => window.removeEventListener("keydown", handleSaveHotkey);
+  }, [focusedToolId]);
+
+  useEffect(() => {
+    function handleHistoryHotkey(event: KeyboardEvent) {
+      if (!hasModKey(event) || event.altKey || event.key.toLowerCase() !== "z") return;
+      if (isTypingTarget(event.target)) return;
+      const target = hoveredToolRef.current ?? focusedToolId;
+      const command = event.shiftKey ? HISTORY_COMMANDS.redo : HISTORY_COMMANDS.undo;
+      if (target) dispatch(command, target);
+    }
+    window.addEventListener("keydown", handleHistoryHotkey);
+    return () => window.removeEventListener("keydown", handleHistoryHotkey);
   }, [focusedToolId]);
 
   useEffect(() => {
